@@ -118,6 +118,12 @@ export default function CattlePage() {
           >
             กลับหน้าหลัก
           </Link>
+          <Link
+            href="/m/master"
+            className="text-sm px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50"
+          >
+            ตารางแก้ไข
+          </Link>
           <button
             type="button"
             onClick={() => setShowForm((v) => !v)}
@@ -305,12 +311,20 @@ export default function CattlePage() {
                 )}
               </div>
 
-              <Link
-                href={`/trace/${encodeURIComponent(cow.cattle_id || "")}`}
-                className="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium"
-              >
-                ดูหน้า QR ตรวจสอบย้อนกลับ
-              </Link>
+              <div className="flex gap-2">
+                <Link
+                  href={`/cattle/${encodeURIComponent(cow.cattle_id || "")}`}
+                  className="text-xs px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                >
+                  ประวัติ / บันทึกงาน
+                </Link>
+                <Link
+                  href={`/trace/${encodeURIComponent(cow.cattle_id || "")}`}
+                  className="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium"
+                >
+                  QR ย้อนกลับ
+                </Link>
+              </div>
             </div>
           ))}
 

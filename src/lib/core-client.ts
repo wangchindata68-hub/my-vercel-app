@@ -77,3 +77,66 @@ export function daysSince(s: string): number | null {
   t.setHours(0, 0, 0, 0);
   return Math.floor((t.getTime() - d.getTime()) / 86400000);
 }
+
+/** dd/mm/yyyy (พ.ศ./ค.ศ.) → yyyy-mm-dd สำหรับ input type=date */
+export function thaiToIso(s: string): string {
+  const d = parseThaiDate(s);
+  if (!d) return /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) ? String(s) : "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export type OptionItem = string | { value: string; label: string; [k: string]: unknown };
+
+export interface FieldDef {
+  name: string;
+  label: string;
+  type: "text" | "number" | "date" | "time" | "select" | "textarea" | "file" | string;
+  required: boolean;
+  readonly: boolean;
+  options: OptionItem[] | null;
+}
+
+export interface ModuleInfo {
+  key: string;
+  title: string;
+  icon: string;
+  primaryKey: string;
+  listColumns: string[];
+  required: string[];
+  noCreate: boolean;
+  fields: FieldDef[];
+}
+
+export interface ListResult {
+  module: { key: string; title: string };
+  records: Row[];
+  total: number;
+}
+
+export interface Me {
+  email: string;
+  name: string;
+  role: "admin" | "vet" | "manager" | "accountant" | "member";
+  rawRole: string;
+  farm: string;
+}
+
+let meCache: Promise<Me | null> | null = null;
+/** ผู้ใช้ที่ล็อกอินอยู่ (จาก cookie session ของ Vercel) */
+export function getMe(): Promise<Me | null> {
+  if (!meCache) {
+    meCache = fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((j) => (j.ok ? (j.user as Me) : null))
+      .catch(() => null);
+  }
+  return meCache;
+}
+
+export function optValue(o: OptionItem): string {
+  return typeof o === "string" ? o : String(o.value);
+}
+export function optLabel(o: OptionItem): string {
+  return typeof o === "string" ? o : String(o.label || o.value);
+}

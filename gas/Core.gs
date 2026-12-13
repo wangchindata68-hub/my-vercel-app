@@ -1067,7 +1067,9 @@ function afterSave_(key, record, user, isNew) {
   } catch (err) { console.log('afterSave_ Error: ' + err.message); }
 }
 
-function recalcMasterCost_(cid) {
+// เว็บ Vercel: ฝ่ายบัญชีกรอกต้นทุนเองทุกเดือน — ระบบไม่คำนวณ/เขียนทับต้นทุนรวมในทะเบียนโค
+function recalcMasterCost_(cid) { return; }
+function recalcMasterCostAuto_(cid) {
   const mRec = getRecords_('master').find(r => r.cattle_id === cid);
   const rows = getRecords_('cost').filter(r => r.cattle_id === cid);
   // กันข้อมูลหาย: ถ้าช่อง "จำนวนเงิน" ของโคตัวนี้ยังมีค่าที่ไม่ใช่ตัวเลข (เช่น สูตร VLOOKUP เดิม) จะไม่เขียนทับต้นทุนรวม

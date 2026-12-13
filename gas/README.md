@@ -5,7 +5,7 @@
 
 | ไฟล์ | หน้าที่ |
 |---|---|
-| `Core.gs` | สำเนา `code.gs` จาก repo `wc-cattle-system` (เปลี่ยนชื่อ `doGet` → `coreDoGet_` จุดเดียว) |
+| `Core.gs` | สำเนา `code.gs` จาก repo `wc-cattle-system` (เปลี่ยนชื่อ `doGet` → `coreDoGet_` และปิด `recalcMasterCost_` เพราะบัญชีกรอกต้นทุนเอง) |
 | `Bridge.gs` | `handleCore_(body)` — ออก token ภายในจาก email ที่ Vercel ยืนยันแล้ว แล้วเรียกฟังก์ชันเดิม |
 
 ## อัปเดตโค้ดขึ้น Apps Script ด้วยคำสั่งเดียว (clasp)
@@ -59,10 +59,25 @@ Deployment ID อ่านจาก `GAS_API_URL` ใน `.env.local` (ไม่
 
 ```bash
 { echo "// Core.gs — สำเนาจาก wc-cattle-system/code.gs"; \
-  sed 's/^function doGet(e) {/function coreDoGet_(e) {/' ../wc-cattle-system/code.gs; } > gas/Core.gs
+  sed -e 's/^function doGet(e) {/function coreDoGet_(e) {/' \
+      -e 's/^function recalcMasterCost_(cid) {/function recalcMasterCost_(cid) { return; }\nfunction recalcMasterCostAuto_(cid) {/' \
+      ../wc-cattle-system/code.gs; } > gas/Core.gs
 ```
 
 ## สิทธิ์
 
 - Vercel (`src/app/api/core/route.ts`): สมาชิกใช้ไม่ได้ · ผู้จัดการ/บัญชีอ่านอย่างเดียว · admin/สัตวบาลบันทึกได้ · บันทึกกลุ่ม A/B/C เฉพาะ admin
 - Apps Script ตรวจซ้ำจากชีต `ผู้ใช้งาน` (สถานะต้องเป็น `Active`, สิทธิ์ต้องอยู่ใน `STAFF_ROLES` จึงจะบันทึกได้)
+
+## ย้ายทุกเมนูมา Vercel (ธ.ค. 2569)
+
+Bridge.gs รุ่นนี้รองรับทุกโมดูล (ทะเบียนโค สุขภาพ น้ำหนัก ขาย ต้นทุน TMR/QC เกษตรกร MOU แต้ม สายพันธุ์)
+รวมถึงเข้าสู่ระบบ จัดการผู้ใช้ ตั้งค่า LINE และงานอัตโนมัติรายวัน
+
+หลัง deploy ครั้งแรกของรุ่นนี้:
+1. เปิดโปรเจกต์ `WC_Beef_Vercel_API` → เลือกฟังก์ชัน `authorizeBridge` → ▶ Run → อนุญาตสิทธิ์ (ตั้งเวลา / ส่ง LINE)
+2. เว็บ Vercel → ผู้ดูแลระบบ → LINE: กรอก Group ID / Token (Script Properties เป็นของแต่ละโปรเจกต์)
+3. ผู้ดูแลระบบ → งานอัตโนมัติ → เปิดงานอัตโนมัติ แล้วลบ Trigger `dailyReproRun` / `sendDailyLineAlerts` ในโปรเจกต์ Apps Script เดิม (กันส่งซ้ำ)
+
+กติกาที่ Bridge บังคับ: ต้นทุนรวม/ต้นทุนสะสม/ราคาซื้อเข้าในทะเบียนโค แก้ได้เฉพาะฝ่ายบัญชีและผู้ดูแลระบบ,
+ระบบไม่คำนวณต้นทุนเอง (`recalcMasterCost_` ปิด), ไม่เปิด `saveFeedUsage` / `saveGroupCost` (กระจายต้นทุน)

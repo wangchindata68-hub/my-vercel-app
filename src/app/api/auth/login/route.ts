@@ -14,13 +14,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: gasKey, action: "login", email, password }),
-    });
+    const call = async (payload: Record<string, unknown>) => {
+      const res = await fetch(gasUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: gasKey, ...payload }),
+        cache: "no-store",
+      });
+      try {
+        return JSON.parse(await res.text());
+      } catch {
+        return null;
+      }
+    };
 
-    const result = await res.json();
+    // ใช้การตรวจรหัสของระบบหลัก (แฮชเติม salt + ล็อกเมื่อใส่ผิดหลายครั้ง) ผ่าน Bridge.gs
+    // ถ้า Apps Script ยังไม่ได้ deploy Bridge รุ่นใหม่ จึงถอยไปใช้ login แบบเดิม
+    let result = await call({ action: "core", fn: "login", args: { email, password } });
+    if (!result || /ไม่รู้จักคำสั่ง|ไม่พบอีเมลผู้ใช้งาน|is not defined/.test(String(result.error || ""))) {
+      result = await call({ action: "login", email, password });
+    }
+    if (!result) {
+      return NextResponse.json({ ok: false, error: "Apps Script ตอบกลับไม่ถูกต้อง" }, { status: 502 });
+    }
     if (!result.ok || !result.user) {
       return NextResponse.json(
         { ok: false, error: result.error || "เข้าสู่ระบบไม่สำเร็จ" },
