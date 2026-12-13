@@ -8,7 +8,36 @@
 | `Core.gs` | สำเนา `code.gs` จาก repo `wc-cattle-system` (เปลี่ยนชื่อ `doGet` → `coreDoGet_` จุดเดียว) |
 | `Bridge.gs` | `handleCore_(body)` — ออก token ภายในจาก email ที่ Vercel ยืนยันแล้ว แล้วเรียกฟังก์ชันเดิม |
 
-## ติดตั้ง (ครั้งแรก)
+## อัปเดตโค้ดขึ้น Apps Script ด้วยคำสั่งเดียว (clasp)
+
+`npm run gas:deploy` = ส่งไฟล์ในโฟลเดอร์นี้ขึ้นโปรเจกต์ `WC_Beef_Vercel_API` แล้วอัปเดต deployment เดิม
+(URL `/exec` ไม่เปลี่ยน ไม่ต้องแก้ Vercel และไม่ต้องกด Deploy ในหน้า Apps Script)
+
+### เตรียมครั้งแรก (ทำครั้งเดียวต่อเครื่อง)
+
+1. เปิด **Google Apps Script API** ที่ https://script.google.com/home/usersettings (สลับเป็น On)
+2. ใน Terminal ของ VS Code ที่โฟลเดอร์ `my-vercel-app`:
+   ```powershell
+   npm install -g @google/clasp
+   clasp login
+   npm run gas:pull
+   ```
+   `gas:pull` ดึง `Code.gs` (มี API_KEY) และ `appsscript.json` ลงเครื่อง — `Code.gs` ถูกตั้งใน `.gitignore` ไว้แล้ว
+   จะไม่ขึ้น GitHub (repo นี้เป็น public)
+3. ถ้า clasp ดึงไฟล์มาเป็น `.js` (เช่น `Code.js`) ให้เปลี่ยนชื่อเป็น `.gs` ให้ตรงกับไฟล์เดิม
+
+### ใช้งานทุกครั้ง
+
+```powershell
+git pull
+npm run gas:deploy -- "เพิ่มหน้าสุขภาพ"
+```
+
+สคริปต์ `gas/deploy.mjs` จะหยุดเองถ้าไม่มี `Code.gs`, ไม่มี `doPost` หรือไม่มีบรรทัดเรียก `handleCore_`
+เพื่อกันไม่ให้ `clasp push` ลบ `Code.gs` บน Apps Script จนเว็บเข้าสู่ระบบไม่ได้
+Deployment ID อ่านจาก `GAS_API_URL` ใน `.env.local` (ไม่เก็บใน repo)
+
+## ติดตั้งด้วยมือ (กรณีไม่ใช้ clasp)
 
 1. เปิดโปรเจกต์ `WC_Beef_Vercel_API` → Files `+` → Script ตั้งชื่อ `Core` แล้ววางเนื้อหา `Core.gs`
 2. เพิ่มไฟล์ `Bridge` แล้ววางเนื้อหา `Bridge.gs`

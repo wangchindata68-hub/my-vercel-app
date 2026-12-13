@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Apps Script (WC_Beef_Vercel_API): Code.gs มี API_KEY — เก็บไว้ในเครื่องเท่านั้น
+gas/Code.gs
+.clasprc.json
