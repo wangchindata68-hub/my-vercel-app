@@ -1,44 +1,69 @@
 ﻿import Link from "next/link";
+import { redirect } from "next/navigation";
 import InstallButton from "./InstallButton";
+import LogoutButton from "./LogoutButton";
+import { getRoleLabel, getSessionUser } from "@/lib/auth";
 
-const menuItems = [
-  {
-    title: "ทะเบียนโค",
-    subtitle: "ค้นหา RFID / เพิ่มโค",
-    href: "/cattle",
-    icon: "🐂",
-    cardClass: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100",
-    titleClass: "text-emerald-800",
-    subClass: "text-emerald-600",
-  },
-  {
-    title: "ภาพรวมระบบ",
-    subtitle: "ดูสถิติและสรุปผล",
-    href: "/dashboard",
-    icon: "📊",
-    cardClass: "bg-blue-50 border-blue-200 hover:bg-blue-100",
-    titleClass: "text-blue-800",
-    subClass: "text-blue-600",
-  },
-  {
-    title: "QR ย้อนกลับ",
-    subtitle: "ตัวอย่างหน้า Trace",
-    href: "/trace/WC-COW-0001",
-    icon: "🔍",
-    cardClass: "bg-amber-50 border-amber-200 hover:bg-amber-100",
-    titleClass: "text-amber-800",
-    subClass: "text-amber-600",
-  },
-];
+export default async function HomePage() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/login");
+  }
 
-export default function HomePage() {
+  const allMenuItems = [
+    {
+      title: "ทะเบียนโค",
+      subtitle: user.role === "member" ? "ดูโคในฟาร์มของฉัน" : "ค้นหา RFID / เพิ่มโค",
+      href: "/cattle",
+      icon: "🐂",
+      cardClass: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100",
+      titleClass: "text-emerald-800",
+      subClass: "text-emerald-600",
+      allowMember: true,
+    },
+    {
+      title: "ภาพรวมระบบ",
+      subtitle: "ดูสถิติและสรุปผล",
+      href: "/dashboard",
+      icon: "📊",
+      cardClass: "bg-blue-50 border-blue-200 hover:bg-blue-100",
+      titleClass: "text-blue-800",
+      subClass: "text-blue-600",
+      allowMember: false,
+    },
+    {
+      title: "QR ย้อนกลับ",
+      subtitle: "ตัวอย่างหน้า Trace",
+      href: "/trace/WC-COW-0001",
+      icon: "🔍",
+      cardClass: "bg-amber-50 border-amber-200 hover:bg-amber-100",
+      titleClass: "text-amber-800",
+      subClass: "text-amber-600",
+      allowMember: true,
+    },
+  ];
+
+  const menuItems = allMenuItems.filter(
+    (item) => user.role !== "member" || item.allowMember
+  );
+
   return (
     <div className="space-y-6">
       <section className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-        <h1 className="text-xl font-bold text-slate-900">ยินดีต้อนรับ</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          เลือกเมนูระบบบริหารจัดการโคเนื้อด้านล่าง
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">สวัสดีคุณ {user.name}</h1>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-medium">
+                {getRoleLabel(user.role)}
+              </span>
+              {user.farm && (
+                <span className="text-xs text-slate-500">ฟาร์ม: {user.farm}</span>
+              )}
+            </div>
+          </div>
+          <LogoutButton />
+        </div>
         <InstallButton />
       </section>
 
