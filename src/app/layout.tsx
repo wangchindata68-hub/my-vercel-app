@@ -12,6 +12,7 @@ const sarabun = Sarabun({
 
 export const viewport: Viewport = {
   themeColor: "#047857",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
