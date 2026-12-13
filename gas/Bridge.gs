@@ -13,7 +13,7 @@
 
 // โมดูลที่หน้าเว็บ Vercel อ่าน/บันทึกได้ผ่านสะพานนี้
 const BRIDGE_LIST_MODULES = ['ai', 'semen', 'semen_tx', 'ln2', 'repro_exam', 'sync', 'birth'];
-const BRIDGE_SAVE_MODULES = ['ai', 'semen', 'semen_tx', 'ln2', 'repro_exam'];
+const BRIDGE_SAVE_MODULES = ['ai', 'semen', 'semen_tx', 'ln2', 'repro_exam', 'birth'];
 
 function handleCore_(body) {
   try {
@@ -49,7 +49,11 @@ function handleCore_(body) {
               'สภาพมดลูก': OPTION_LISTS['สภาพมดลูก'], 'รังไข่ซ้าย': OPTION_LISTS['รังไข่ซ้าย'], 'รังไข่ขวา': OPTION_LISTS['รังไข่ขวา'],
               'ถุงน้ำรังไข่': OPTION_LISTS['ถุงน้ำรังไข่'], 'ผลตรวจท้องอัลตราซาวด์': OPTION_LISTS['ผลตรวจท้องอัลตราซาวด์'],
               'ประเภทการเบิก': OPTION_LISTS['ประเภทการเบิก'], 'สายพันธุ์พ่อพันธุ์': OPTION_LISTS['สายพันธุ์พ่อพันธุ์'],
-              'สถานะล็อต': OPTION_LISTS['สถานะล็อต']
+              'สถานะล็อต': OPTION_LISTS['สถานะล็อต'],
+              'เพศลูกโค': OPTION_LISTS['เพศลูกโค'], 'สภาพแรกเกิด': OPTION_LISTS['สภาพแรกเกิด'],
+              'ความยากง่ายในการคลอด': OPTION_LISTS['ความยากง่ายในการคลอด'], 'รกออกปกติหรือไม่': OPTION_LISTS['รกออกปกติหรือไม่'],
+              'สุขภาพแม่หลังคลอด': OPTION_LISTS['สุขภาพแม่หลังคลอด'], 'สุขภาพลูกโค': OPTION_LISTS['สุขภาพลูกโค'],
+              'สายพันธุ์': breedOptions_() || DEFAULT_BREEDS_
             },
             fiscalYear: fiscalYearRange_(new Date()).label
           })
@@ -62,6 +66,10 @@ function handleCore_(body) {
       case 'save': {
         if (BRIDGE_SAVE_MODULES.indexOf(a.module) < 0) return { ok: false, error: 'ไม่อนุญาตให้บันทึกโมดูล ' + a.module };
         const res = saveRecord(a.module, a.record || {}, token);
+        // แจ้งเกิด: จัดประเภทแม่ตามกฎทันที (คลอดแล้ว → แม่พันธุ์/เลี้ยงลูก) ไม่ต้องรอ dailyReproRun ตอนเช้า
+        if (a.module === 'birth' && res.record && res.record.cattle_id) {
+          try { reclassifyOne_(res.record.cattle_id); } catch (e) { console.log('reclassifyOne_ (birth): ' + e.message); }
+        }
         return { ok: true, id: res.id, record: res.record };
       }
       case 'createSync':

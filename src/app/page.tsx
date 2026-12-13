@@ -53,6 +53,16 @@ async function HomeContent() {
       allowMember: false,
     },
     {
+      title: "แจ้งเกิด",
+      subtitle: "บันทึกคลอด / ใกล้คลอด",
+      href: "/birth",
+      icon: "🐮",
+      cardClass: "bg-orange-50 border-orange-200 hover:bg-orange-100",
+      titleClass: "text-orange-800",
+      subClass: "text-orange-600",
+      allowMember: false,
+    },
+    {
       title: "คลังน้ำเชื้อ",
       subtitle: "ถังสนาม / ระดับ LN2",
       href: "/semen",
