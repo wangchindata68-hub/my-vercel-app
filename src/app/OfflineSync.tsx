@@ -67,7 +67,7 @@ export default function OfflineSync() {
 
       {showBar && (
         <div className="fixed top-14 inset-x-0 z-20 px-3 pt-2 pointer-events-none">
-          <div className="max-w-5xl mx-auto pointer-events-auto">
+          <div className="max-w-[1600px] mx-auto pointer-events-auto">
             <div
               className={`rounded-xl border px-3 py-2 text-sm shadow-sm ${
                 !online ? "bg-slate-800 text-white border-slate-700" : failed.length ? "bg-red-50 border-red-200 text-red-800" : "bg-amber-50 border-amber-200 text-amber-900"

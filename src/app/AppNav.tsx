@@ -25,7 +25,7 @@ export default function AppNav() {
 
   return (
     <>
-      <aside className="hidden md:block w-44 shrink-0">
+      <aside className="hidden md:block w-44 lg:w-52 shrink-0">
         <nav className="sticky top-20 space-y-1">
           {groups.map((g) => {
             const on = g.key === active;
