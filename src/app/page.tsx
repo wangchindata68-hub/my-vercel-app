@@ -1,10 +1,11 @@
-﻿import Link from "next/link";
+﻿import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import InstallButton from "./InstallButton";
 import LogoutButton from "./LogoutButton";
 import { getRoleLabel, getSessionUser } from "@/lib/auth";
 
-export default async function HomePage() {
+async function HomeContent() {
   const user = await getSessionUser();
   if (!user) {
     redirect("/login");
@@ -85,5 +86,19 @@ export default async function HomePage() {
         ))}
       </section>
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="bg-white p-6 rounded-2xl text-center text-slate-500 border border-slate-200">
+          กำลังตรวจสอบสิทธิ์ผู้ใช้งาน...
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }
