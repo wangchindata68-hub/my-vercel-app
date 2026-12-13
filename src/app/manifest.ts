@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ระบบบริหารจัดการ | Web App",
-    short_name: "My Web App",
-    description: "เว็บแอปพลิเคชันพัฒนาด้วย Next.js บน Vercel",
+    name: "ระบบบริหารจัดการโคเนื้อ | WC Beef Cattle",
+    short_name: "WC Beef Cattle",
+    description: "ระบบบริหารจัดการโคเนื้อ (Beef Cattle Management System)",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

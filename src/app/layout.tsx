@@ -13,8 +13,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "ระบบบริหารจัดการ | Web App",
-  description: "เว็บแอปพลิเคชันพัฒนาด้วย Next.js บน Vercel",
+  title: "ระบบบริหารจัดการโคเนื้อ | WC Beef Cattle",
+  description: "ระบบบริหารจัดการโคเนื้อ (Beef Cattle Management System)",
   icons: {
     icon: "/icon-512.png",
     apple: "/icon-512.png",
@@ -22,9 +22,10 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "My Web App",
+    title: "WC Beef Cattle",
   },
 };
+
 export default function RootLayout({
   children,
 }: {
@@ -37,7 +38,7 @@ export default function RootLayout({
         <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
           <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
             <span className="font-bold text-lg text-emerald-700">
-              My Web App
+              WC Beef Cattle
             </span>
             <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-medium">
               Online
