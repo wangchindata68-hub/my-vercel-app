@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { clearMe } from "@/lib/core-client";
 
 export default function LogoutButton() {
   const router = useRouter();
@@ -10,6 +11,7 @@ export default function LogoutButton() {
   const handleLogout = async () => {
     setLoading(true);
     await fetch("/api/auth/logout", { method: "POST" });
+    clearMe();
     router.push("/login");
     router.refresh();
   };

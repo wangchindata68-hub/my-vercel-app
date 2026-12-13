@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import type { CattleOption } from "@/lib/core-client";
 
@@ -20,9 +19,6 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
       </div>
       <div className="flex flex-wrap gap-2">
         {children}
-        <Link href="/" className={btnGhost}>
-          กลับหน้าหลัก
-        </Link>
       </div>
     </div>
   );

@@ -123,15 +123,24 @@ export interface Me {
 }
 
 let meCache: Promise<Me | null> | null = null;
-/** ผู้ใช้ที่ล็อกอินอยู่ (จาก cookie session ของ Vercel) */
+/** ผู้ใช้ที่ล็อกอินอยู่ (จาก cookie session ของ Vercel) — จำไว้เฉพาะเมื่อพบผู้ใช้ */
 export function getMe(): Promise<Me | null> {
   if (!meCache) {
-    meCache = fetch("/api/auth/me")
+    const p: Promise<Me | null> = fetch("/api/auth/me")
       .then((r) => r.json())
       .then((j) => (j.ok ? (j.user as Me) : null))
       .catch(() => null);
+    meCache = p;
+    p.then((u) => {
+      if (!u && meCache === p) meCache = null;
+    });
   }
   return meCache;
+}
+
+/** ล้างข้อมูลผู้ใช้ที่จำไว้ (เรียกตอนออกจากระบบ) */
+export function clearMe() {
+  meCache = null;
 }
 
 export function optValue(o: OptionItem): string {
@@ -139,4 +148,35 @@ export function optValue(o: OptionItem): string {
 }
 export function optLabel(o: OptionItem): string {
   return typeof o === "string" ? o : String(o.label || o.value);
+}
+
+export interface AlertItem {
+  type: string;
+  date: string;
+  detail: string;
+  kind: string;
+  cattle_id?: string;
+  cow_tag_no?: string;
+}
+
+let alertCache: { at: number; p: Promise<AlertItem[]> } | null = null;
+/** รายการแจ้งเตือน/งานจากระบบหลัก (จำไว้ 2 นาที ใช้ร่วมกันหลายหน้า) */
+export function getAlerts(force = false): Promise<AlertItem[]> {
+  if (force || !alertCache || Date.now() - alertCache.at > 120000) {
+    const p = core<{ alerts?: AlertItem[] }>("dashboard").then((d) => d.alerts || []);
+    alertCache = { at: Date.now(), p };
+    p.catch(() => {
+      if (alertCache && alertCache.p === p) alertCache = null;
+    });
+  }
+  return alertCache.p;
+}
+
+/** จำนวนวันจากวันนี้ถึงวันที่ (ติดลบ = ผ่านมาแล้ว) */
+export function daysUntil(s: string): number | null {
+  const d = parseThaiDate(s);
+  if (!d) return null;
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - t.getTime()) / 86400000);
 }

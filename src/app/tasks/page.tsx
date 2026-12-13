@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { core, parseThaiDate } from "@/lib/core-client";
+import { getAlerts, parseThaiDate } from "@/lib/core-client";
 import { Banner, Card, Empty, Loading, PageHeader, Stat, Tabs } from "../components/ui";
 
 interface Alert {
@@ -44,8 +44,8 @@ export default function TasksPage() {
   const [kind, setKind] = useState("all");
 
   useEffect(() => {
-    core<{ alerts: Alert[] }>("dashboard")
-      .then((d) => setAlerts(d.alerts || []))
+    getAlerts()
+      .then((a) => setAlerts(a as Alert[]))
       .catch((e) => setError(e instanceof Error ? e.message : "โหลดงานไม่สำเร็จ"));
   }, []);
 
