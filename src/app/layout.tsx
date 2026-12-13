@@ -3,6 +3,7 @@ import { Sarabun } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import AppNav from "./AppNav";
+import OfflineSync from "./OfflineSync";
 
 const sarabun = Sarabun({
   subsets: ["thai", "latin"],
@@ -43,9 +44,7 @@ export default function RootLayout({
             <span className="font-bold text-lg text-emerald-700">
               WC Beef Cattle
             </span>
-            <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-medium">
-              Online
-            </span>
+            <OfflineSync />
           </div>
         </header>
 

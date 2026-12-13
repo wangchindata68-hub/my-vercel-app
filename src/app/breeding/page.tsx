@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  QUEUED_MSG,
   core,
+  isQueued,
   isoToThai,
   todayIso,
   type CattleOption,
@@ -255,6 +257,12 @@ function AiForm({
       };
       const res = await core<{ id: string; record: Row }>("save", { module: "ai", record });
       const r = res.record || {};
+      if (isQueued(res)) {
+        onSaved(`${QUEUED_MSG} · ผสมเทียมเบอร์หู ${cow.cow_tag_no} (${n} หลอด จาก ${f.tank})`);
+        setCow(null);
+        setF({ ...EMPTY_AI, tech: f.tech });
+        return;
+      }
       onSaved(
         `บันทึกผสมเทียม ${res.id} ของเบอร์หู ${cow.cow_tag_no} แล้ว · หักน้ำเชื้อ ${n} หลอดจาก ${f.tank}` +
           (r["วันที่ควรตรวจท้อง"] ? ` · ตรวจท้องวันที่ ${r["วันที่ควรตรวจท้อง"]}` : "") +
@@ -402,6 +410,10 @@ function SyncPanel({
         { stepId, rfid: rfid.trim() }
       );
       setScan("");
+      if (isQueued(r)) {
+        onDone(`${QUEUED_MSG} · ยืนยันขั้นเหนี่ยวนำ (RFID ${rfid.trim()}) — ระบบจะตรวจเวลาที่คลาดเคลื่อนตอนส่ง`, "warn");
+        return;
+      }
       onDone(
         `✔ เบอร์หู ${r.cow_tag_no} ขั้นที่ ${r.stepNo} “${r.stepName}” — คลาดเคลื่อน ${r.deviation} ชม. ${
           r.within ? "(อยู่ในกรอบเวลา)" : `(เกินกรอบ ±${r.tolerance} ชม.)`
@@ -421,8 +433,8 @@ function SyncPanel({
     if (!reason) return;
     setBusy(true);
     try {
-      await core("skipSync", { stepId, reason });
-      onDone(`ข้ามขั้นตอนของเบอร์หู ${tag} แล้ว`);
+      const r = await core("skipSync", { stepId, reason });
+      onDone(isQueued(r) ? `${QUEUED_MSG} · ข้ามขั้นตอนของเบอร์หู ${tag}` : `ข้ามขั้นตอนของเบอร์หู ${tag} แล้ว`);
     } catch (e) {
       onError(e instanceof Error ? e.message : "ทำรายการไม่สำเร็จ");
     } finally {

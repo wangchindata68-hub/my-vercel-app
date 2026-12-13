@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { core, isoToThai, todayIso, type CoreConfig } from "@/lib/core-client";
+import { QUEUED_MSG, core, isQueued, isoToThai, todayIso, type CoreConfig } from "@/lib/core-client";
 import { Banner, Card, Empty, Field, Loading, PageHeader, Stat, Tabs, btnGhost, btnPrimary, inputCls } from "../components/ui";
 
 type Tab = "stock" | "transfer" | "ln2" | "receive";
@@ -64,6 +64,10 @@ export default function SemenPage() {
   const save = async (module: string, record: Record<string, Val>, okText: (id: string, r: Record<string, string>) => string) => {
     try {
       const res = await core<{ id: string; record: Record<string, string> }>("save", { module, record });
+      if (isQueued(res)) {
+        setMsg({ kind: "ok", text: QUEUED_MSG + " (ยอดคงเหลือจะอัปเดตหลังส่งสำเร็จ)" });
+        return true;
+      }
       setMsg({ kind: "ok", text: okText(res.id, res.record || {}) });
       await load();
       return true;

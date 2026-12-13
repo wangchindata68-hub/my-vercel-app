@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { core, daysSince, isoToThai, todayIso, type CattleOption, type CoreConfig, type Row } from "@/lib/core-client";
+import { QUEUED_MSG, core, daysSince, isQueued, isoToThai, todayIso, type CattleOption, type CoreConfig, type Row } from "@/lib/core-client";
 import { Banner, Card, CowPicker, Empty, Field, Loading, PageHeader, Tabs, btnGhost, btnPrimary, inputCls } from "../components/ui";
 
 type Tab = "due" | "exam" | "history";
@@ -122,7 +122,10 @@ export default function ReproPage() {
           : f.result === "ไม่ท้อง"
           ? " → อัปเดตการผสมครั้งล่าสุดเป็น “ผสมไม่ติด” และสถานะโคเป็น “ท้องว่าง”"
           : "";
-      setMsg({ kind: "ok", text: `บันทึกผลตรวจ ${res.id} ของเบอร์หู ${cow.cow_tag_no} แล้ว${after}` });
+      setMsg({
+        kind: "ok",
+        text: isQueued(res) ? `${QUEUED_MSG} · ผลตรวจเบอร์หู ${cow.cow_tag_no}` : `บันทึกผลตรวจ ${res.id} ของเบอร์หู ${cow.cow_tag_no} แล้ว${after}`,
+      });
       setCow(null);
       setF((p) => ({ ...BLANK, examiner: p.examiner }));
       await load();

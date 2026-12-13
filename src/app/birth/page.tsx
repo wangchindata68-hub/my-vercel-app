@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { core, daysSince, isoToThai, parseThaiDate, todayIso, type CattleOption, type CoreConfig, type Row } from "@/lib/core-client";
+import { readQueue } from "@/lib/offline";
+import { QUEUED_MSG, core, daysSince, isQueued, isoToThai, parseThaiDate, todayIso, type CattleOption, type CoreConfig, type Row } from "@/lib/core-client";
 import { Banner, Card, CowPicker, Empty, Field, Loading, PageHeader, Tabs, btnGhost, btnPrimary, inputCls } from "../components/ui";
 
 type Tab = "due" | "form" | "history";
@@ -30,7 +31,11 @@ interface DueRow {
 function nextCalfTag(births: Row[]): string {
   const yy = String((new Date().getFullYear() + 543) % 100).padStart(2, "0");
   let max = 0;
-  births.forEach((b) => {
+  // รวมเบอร์หูลูกโคที่บันทึกตอนออฟไลน์และยังรอส่ง กันออกเบอร์ซ้ำ
+  const queued = readQueue()
+    .filter((i) => i.fn === "save" && i.args.module === "birth")
+    .map((i) => (i.args.record || {}) as Row);
+  [...births, ...queued].forEach((b) => {
     const t = String(b["เบอร์หูลูกโค"] || "").trim();
     const m = new RegExp(`^${yy}(\\d{3})$`).exec(t);
     if (m) max = Math.max(max, Number(m[1]));
@@ -148,6 +153,12 @@ export default function BirthPage() {
       };
       const res = await core<{ id: string; record: Row }>("save", { module: "birth", record });
       const calfId = res.record?.["รหัสลูกโค"] || "";
+      if (isQueued(res)) {
+        setMsg({ kind: "ok", text: `${QUEUED_MSG} · แจ้งเกิดแม่เบอร์ ${dam.cow_tag_no} ลูกเบอร์หู ${f.calfTag}` });
+        setDam(null);
+        setF({ ...BLANK });
+        return;
+      }
       setMsg({
         kind: "ok",
         text:

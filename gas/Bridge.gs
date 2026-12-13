@@ -43,6 +43,33 @@ function handleCore_(body) {
 
     const email = String(body.email || '').trim();
     if (!email) return { ok: false, error: 'ไม่พบอีเมลผู้ใช้งาน' };
+
+    // กันบันทึกซ้ำ: รายการจากคิวออฟไลน์ที่เคยส่งถึงแล้วแต่สัญญาณหลุดก่อนได้คำตอบ จะได้ผลเดิมกลับไป
+    const uid = BRIDGE_IDEMPOTENT.indexOf(fn) > -1 ? String(a.clientUid || '').trim() : '';
+    if (uid) {
+      const cache = CacheService.getScriptCache();
+      const seen = cache.get('cu_' + uid);
+      if (seen) return JSON.parse(seen);
+      const res = handleCoreFn_(fn, a, email);
+      if (res && res.ok) {
+        try { cache.put('cu_' + uid, JSON.stringify(res), 21600); } catch (e) { /* ผลใหญ่เกิน 100KB ไม่จำ */ }
+      }
+      return res;
+    }
+    return handleCoreFn_(fn, a, email);
+  } catch (err) {
+    return { ok: false, error: bridgeErr_(err) };
+  }
+}
+
+const BRIDGE_IDEMPOTENT = ['save', 'confirmSync', 'skipSync'];
+
+function bridgeErr_(err) {
+  return String(err && err.message ? err.message : err).replace(/^(Save Record Error|List Records Error|Initial Data Error):\s*/, '');
+}
+
+function handleCoreFn_(fn, a, email) {
+  try {
     const token = issueToken_(email);
     const me = getCurrentUser_(token);
     const role = bridgeRole_(me.role);
@@ -115,7 +142,7 @@ function handleCore_(body) {
         return { ok: false, error: 'ไม่รู้จักคำสั่ง: ' + fn };
     }
   } catch (err) {
-    return { ok: false, error: String(err && err.message ? err.message : err).replace(/^(Save Record Error|List Records Error|Initial Data Error):\s*/, '') };
+    return { ok: false, error: bridgeErr_(err) };
   }
 }
 

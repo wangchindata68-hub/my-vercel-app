@@ -1,15 +1,107 @@
 // เรียกตรรกะหลักของระบบโคเนื้อ (Apps Script) ผ่าน /api/core — ใช้ฝั่งหน้าเว็บ
+import {
+  QUEUEABLE_FNS, enqueue, getCache, isOffline, markError, newUid, notify, putCache, readQueue, removeItem,
+} from "./offline";
+
 export type Row = Record<string, string>;
 
-export async function core<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch("/api/core", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fn, args }),
-  });
+/** เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (ไม่มีสัญญาณ) */
+export class NetworkError extends Error {}
+/** หมดเวลาเข้าสู่ระบบ */
+export class AuthError extends Error {}
+
+/** ผลลัพธ์เมื่อบันทึกตอนไม่มีสัญญาณ — เก็บไว้ในเครื่องรอส่ง */
+export interface QueuedResult {
+  queued: true;
+  id: string;
+  record: Row;
+  pending: number;
+}
+
+export function isQueued(r: unknown): r is QueuedResult {
+  return !!r && typeof r === "object" && (r as { queued?: boolean }).queued === true;
+}
+
+export const QUEUED_MSG = "📥 ไม่มีสัญญาณ — เก็บรายการไว้ในเครื่องแล้ว ระบบจะส่งให้อัตโนมัติเมื่อกลับมามีสัญญาณ";
+
+async function send(fn: string, args: Record<string, unknown>) {
+  let res: Response;
+  try {
+    res = await fetch("/api/core", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fn, args }),
+    });
+  } catch {
+    throw new NetworkError("ไม่มีสัญญาณอินเทอร์เน็ต");
+  }
   const json = await res.json().catch(() => ({ ok: false, error: "เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง" }));
+  if (res.status === 401) throw new AuthError(json.error || "กรุณาเข้าสู่ระบบอีกครั้ง");
   if (!json.ok) throw new Error(json.error || "ทำรายการไม่สำเร็จ");
-  return (json.data !== undefined ? json.data : json) as T;
+  return json.data !== undefined ? json.data : json;
+}
+
+async function queue(fn: string, args: Record<string, unknown>): Promise<QueuedResult> {
+  const me = await getMe();
+  enqueue(fn, args, me?.email || "");
+  return { queued: true, id: "รอส่ง", record: {}, pending: readQueue().length };
+}
+
+export async function core<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  if (QUEUEABLE_FNS.includes(fn)) {
+    // clientUid กันบันทึกซ้ำ ถ้าส่งถึงเซิร์ฟเวอร์แล้วแต่สัญญาณหลุดก่อนได้คำตอบ
+    const a = { ...args, clientUid: newUid() };
+    if (isOffline()) return (await queue(fn, a)) as T;
+    try {
+      return (await send(fn, a)) as T;
+    } catch (e) {
+      if (e instanceof NetworkError) return (await queue(fn, a)) as T;
+      throw e;
+    }
+  }
+  try {
+    const data = await send(fn, args);
+    putCache(fn, args, data);
+    return data as T;
+  } catch (e) {
+    if (e instanceof NetworkError) {
+      const c = getCache<T>(fn, args);
+      if (c) return c.data;
+      throw new NetworkError("ไม่มีสัญญาณ และยังไม่เคยเปิดหน้านี้ตอนมีสัญญาณ — เปิดหน้านี้ครั้งหนึ่งตอนมีสัญญาณก่อน");
+    }
+    throw e;
+  }
+}
+
+let flushing = false;
+/** ส่งรายการที่รอในเครื่องทีละรายการตามลำดับเวลา */
+export async function flushQueue(): Promise<{ sent: number; failed: number; stopped?: "offline" | "auth" }> {
+  if (flushing) return { sent: 0, failed: 0 };
+  flushing = true;
+  let sent = 0;
+  let failed = 0;
+  try {
+    const me = await getMe();
+    for (const item of readQueue()) {
+      if (item.error) continue;
+      if (me && item.email && item.email !== me.email) continue; // ของผู้ใช้อื่นในเครื่องนี้
+      try {
+        await send(item.fn, item.args);
+        removeItem(item.uid);
+        sent++;
+      } catch (e) {
+        if (e instanceof NetworkError) return { sent, failed, stopped: "offline" };
+        if (e instanceof AuthError) return { sent, failed, stopped: "auth" };
+        markError(item.uid, e instanceof Error ? e.message : "ส่งไม่สำเร็จ");
+        failed++;
+      }
+    }
+    return { sent, failed };
+  } finally {
+    flushing = false;
+    if (sent) resetAlertCache();
+    notify();
+  }
 }
 
 export interface CattleOption {
@@ -128,8 +220,22 @@ export function getMe(): Promise<Me | null> {
   if (!meCache) {
     const p: Promise<Me | null> = fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((j) => (j.ok ? (j.user as Me) : null))
-      .catch(() => null);
+      .then((j) => {
+        const u = j.ok ? (j.user as Me) : null;
+        try {
+          if (u) localStorage.setItem("wc_me", JSON.stringify(u));
+          else localStorage.removeItem("wc_me");
+        } catch {}
+        return u;
+      })
+      .catch(() => {
+        // ไม่มีสัญญาณ: ใช้ผู้ใช้ล่าสุดที่เข้าสู่ระบบในเครื่องนี้
+        try {
+          return JSON.parse(localStorage.getItem("wc_me") || "null") as Me | null;
+        } catch {
+          return null;
+        }
+      });
     meCache = p;
     p.then((u) => {
       if (!u && meCache === p) meCache = null;
@@ -141,6 +247,9 @@ export function getMe(): Promise<Me | null> {
 /** ล้างข้อมูลผู้ใช้ที่จำไว้ (เรียกตอนออกจากระบบ) */
 export function clearMe() {
   meCache = null;
+  try {
+    localStorage.removeItem("wc_me");
+  } catch {}
 }
 
 export function optValue(o: OptionItem): string {
@@ -160,6 +269,9 @@ export interface AlertItem {
 }
 
 let alertCache: { at: number; p: Promise<AlertItem[]> } | null = null;
+export function resetAlertCache() {
+  alertCache = null;
+}
 /** รายการแจ้งเตือน/งานจากระบบหลัก (จำไว้ 2 นาที ใช้ร่วมกันหลายหน้า) */
 export function getAlerts(force = false): Promise<AlertItem[]> {
   if (force || !alertCache || Date.now() - alertCache.at > 120000) {

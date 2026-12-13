@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  core, getMe, isoToThai, optLabel, optValue, thaiToIso, todayIso,
+  QUEUED_MSG, core, getMe, isQueued, isoToThai, optLabel, optValue, thaiToIso, todayIso,
   type CattleOption, type FieldDef, type ListResult, type Me, type ModuleInfo, type Row,
 } from "@/lib/core-client";
 import { canWriteModule, editableFields } from "@/lib/permissions";
@@ -185,6 +185,10 @@ function ModulePage() {
     try {
       const r = await core<{ id?: string }>("save", { module: key, record: rec });
       setEditing(null);
+      if (isQueued(r)) {
+        setMsg(QUEUED_MSG);
+        return;
+      }
       setMsg(`บันทึกสำเร็จ${r && r.id ? " — " + r.id : ""}`);
       await load();
     } catch (err) {
