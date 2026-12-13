@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -19,7 +19,7 @@ interface TraceData {
   latest_weight: string;
 }
 
-export default function TracePage() {
+function TraceContent() {
   const params = useParams();
   const id = String(params?.id || "");
   const [data, setData] = useState<TraceData | null>(null);
@@ -114,13 +114,24 @@ export default function TracePage() {
       )}
 
       <div className="text-center">
-        <Link
-          href="/cattle"
-          className="text-xs text-emerald-700 hover:underline"
-        >
+        <Link href="/cattle" className="text-xs text-emerald-700 hover:underline">
           ← กลับหน้าทะเบียนโค
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function TracePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-lg mx-auto bg-white p-6 rounded-2xl text-center text-slate-500 border border-slate-200">
+          กำลังโหลดข้อมูลตรวจสอบย้อนกลับ...
+        </div>
+      }
+    >
+      <TraceContent />
+    </Suspense>
   );
 }
