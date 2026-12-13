@@ -1,4 +1,4 @@
-// Core.gs — สำเนาจาก wc-cattle-system/code.gs (commit 08d8664) สำหรับโปรเจกต์ WC_Beef_Vercel_API
+// Core.gs — สำเนาจาก wc-cattle-system/code.gs (ไฟล์ล่าสุดจาก Apps Script 13/12/2569) สำหรับโปรเจกต์ WC_Beef_Vercel_API
 // ต่างจากต้นฉบับจุดเดียว: เปลี่ยนชื่อ doGet เป็น coreDoGet_ เพื่อไม่ชนกับ doGet ใน Code.gs
 /**
  * ระบบบริหารจัดการธุรกิจโคเนื้อ WC — สหกรณ์การเกษตรวังชิ้น จำกัด
@@ -129,12 +129,12 @@ const MODULES = {
     required: ['cattle_id', 'cow_tag_no', 'วันที่ชั่ง', 'น้ำหนัก']
   },
   cost: {
-    key: 'cost', title: 'ต้นทุน', icon: '💰', sheetName: 'บันทึกต้นทุนรายตัว', primaryKey: 'cost_id', prefix: 'CO-',
+    key: 'cost', staffOnly: true, title: 'ต้นทุน', icon: '💰', sheetName: 'บันทึกต้นทุนรายตัว', primaryKey: 'cost_id', prefix: 'CO-',
     listColumns: ['cost_id', 'cow_tag_no', 'วันที่เกิดต้นทุน', 'ประเภทต้นทุน', 'จำนวนเงิน'],
     required: ['วันที่เกิดต้นทุน', 'ประเภทต้นทุน', 'จำนวนเงิน']
   },
   sale: {
-    key: 'sale', title: 'การขาย', icon: '🧾', sheetName: 'บันทึกการตัดจำหน่าย', primaryKey: 'รหัสรายการ', prefix: 'SL-',
+    key: 'sale', staffOnly: true, title: 'การขาย', icon: '🧾', sheetName: 'บันทึกการตัดจำหน่าย', primaryKey: 'รหัสรายการ', prefix: 'SL-',
     listColumns: ['รหัสรายการ', 'cow_tag_no', 'ประเภท ', 'วันที่ขาย / ตัดจำหน่าย', 'ยอดขายรวม', 'กำไร / ขาดทุน'],
     required: ['cattle_id', 'cow_tag_no', 'ประเภท ', 'วันที่ขาย / ตัดจำหน่าย']
   },
@@ -311,6 +311,7 @@ function getSheetTh_(ss, name) {
 function insertSheetTh_(ss, name) { return ss.insertSheet(sheetName_(name)); }
 // รันครั้งเดียวจากเมนู Run เพื่อเปลี่ยนชื่อชีทเดิมทั้งหมดเป็นภาษาไทย (รันซ้ำได้ ไม่เสียหาย)
 function renameSheetsToThai() {
+  requireOwnerRun_();
   const ss = ss_();
   const log = [];
   Object.keys(SHEETS).forEach(function (k) {
@@ -378,20 +379,52 @@ function coreDoGet_(e) {
   const p = (e && e.parameter) || {};
   if (p.page === 'trace') {
     let data;
-    try { data = getTraceData_(String(p.id || '').trim()); } catch (err) { data = { found: false, error: err.message }; }
+    // หน้าลูกค้า: ไม่มี id = หน้าค้นหา, มี id = รหัสระบบ / เบอร์หู / ไมโครชิป
+    const q = String(p.id || p.tag || '').trim();
+    if (!q) {
+      data = { found: false, mode: 'search' };
+    } else {
+      try { data = getTraceData_(resolveTraceId_(q)); } catch (err) { data = { found: false, error: err.message }; }
+    }
+    data = data || { found: false };
+    data.query = q;
+    try { data.searchUrl = ScriptApp.getService().getUrl(); } catch (err) { data.searchUrl = ''; }
     const t = HtmlService.createTemplateFromFile('Trace');
     t.dataJson = JSON.stringify(data).replace(/</g, '\\u003c');
     return t.evaluate()
       .setTitle('ตรวจสอบย้อนกลับโคเนื้อ น.เนื้อ | สหกรณ์การเกษตรวังชิ้น')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
+    return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(APP.title || 'ระบบบริหารโคเนื้อ')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// ==========================================================================
+// ป้องกันฟังก์ชันซ่อมบำรุง
+// Apps Script ให้หน้าเว็บเรียกฟังก์ชันทุกตัวที่ชื่อไม่ลงท้ายด้วย _ ได้ (google.script.run)
+// เว็บแอปตั้งเป็น "Anyone" + รันด้วยสิทธิ์เจ้าของ จึงต้องกันไม่ให้คนนอกสั่งรันฟังก์ชันกลุ่มนี้
+// ==========================================================================
+/** อนุญาตเฉพาะเจ้าของโปรเจกต์ที่กด Run จากหน้า Apps Script */
+function requireOwnerRun_() {
+  const active = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const owner = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (!active || !owner || active !== owner) {
+    throw new Error('❌ ฟังก์ชันนี้รันได้จากหน้า Apps Script โดยเจ้าของโปรเจกต์เท่านั้น');
+  }
+}
+
+/** อนุญาตเมื่อถูกเรียกจาก Trigger ของโปรเจกต์นี้จริง หรือเจ้าของกด Run เอง */
+function requireTriggerOrOwner_(e) {
+  const uid = e && e.triggerUid ? String(e.triggerUid) : '';
+  if (uid && ScriptApp.getProjectTriggers().some(function (t) { return t.getUniqueId() === uid; })) return;
+  requireOwnerRun_();
 }
 
 /** รันครั้งเดียวจากหน้า Apps Script เพื่อสร้างชีต/คอลัมน์ใหม่ทั้งหมด */
 function setupSystem() {
+  requireOwnerRun_();
   ensureSchema_(true);
   Logger.log('สร้าง/ตรวจสอบโครงสร้างชีตเรียบร้อย (schema ' + APP.schemaVersion + ')');
 }
@@ -446,9 +479,26 @@ function verifyToken_(token) {
 
 /** ล้าง session ทุกเครื่อง (เช่น เมื่อสงสัยว่าบัญชีรั่วไหล) */
 function resetAllSessions() {
+  requireOwnerRun_();
   PropertiesService.getScriptProperties().deleteProperty('SESSION_SECRET');
   Logger.log('ล้าง session ทั้งหมดแล้ว ผู้ใช้ทุกคนต้องล็อกอินใหม่');
 }
+
+const LOGIN_FAIL_MSG_ = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+const LOGIN_MAX_FAILS_ = 5;          // ใส่รหัสผิดได้กี่ครั้ง
+const LOGIN_LOCK_SECONDS_ = 15 * 60; // ล็อกกี่วินาทีเมื่อผิดครบ
+
+function loginFailKey_(email) {
+  const d = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, 'login:' + email, Utilities.Charset.UTF_8);
+  return 'LF_' + Utilities.base64EncodeWebSafe(d);
+}
+function loginFailCount_(email) { return Number(CacheService.getScriptCache().get(loginFailKey_(email)) || 0); }
+function recordLoginFail_(email) {
+  const n = loginFailCount_(email) + 1;
+  CacheService.getScriptCache().put(loginFailKey_(email), String(n), LOGIN_LOCK_SECONDS_);
+  return n;
+}
+function clearLoginFail_(email) { CacheService.getScriptCache().remove(loginFailKey_(email)); }
 
 function verifyLogin(email, password) {
   try {
@@ -467,6 +517,13 @@ function verifyLogin(email, password) {
     const inputEmail = String(email || '').trim().toLowerCase();
     const inputPass = String(password || '').trim();
     if (!inputEmail || !inputPass) return { success: false, message: 'กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน' };
+    if (inputEmail.length > 200 || inputPass.length > 200) return { success: false, message: LOGIN_FAIL_MSG_ };
+
+    // จำกัดการลองรหัสผิด (นับต่ออีเมล ไม่ว่าอีเมลนั้นจะมีในระบบหรือไม่)
+    if (loginFailCount_(inputEmail) >= LOGIN_MAX_FAILS_) {
+      return { success: false, message: 'ใส่รหัสผิดเกิน ' + LOGIN_MAX_FAILS_ + ' ครั้ง กรุณารอ 15 นาทีแล้วลองใหม่ หรือติดต่อผู้ดูแลระบบ' };
+    }
+    const fail = function () { recordLoginFail_(inputEmail); return { success: false, message: LOGIN_FAIL_MSG_ }; };
     const inputHash = hashPassword_(inputPass);
 
     for (let i = 1; i < data.length; i++) {
@@ -474,17 +531,19 @@ function verifyLogin(email, password) {
       const rowPass = String(data[i][passIdx]).trim();
       const isActive = statusIdx > -1 ? String(data[i][statusIdx]).trim().toLowerCase() === 'active' : true;
       if (rowEmail.toLowerCase() === inputEmail) {
-        if (!isActive) return { success: false, message: 'บัญชีนี้ถูกระงับการใช้งาน' };
         let isMatch = false;
         if (isHashedPassword_(rowPass)) {
           isMatch = (rowPass.toLowerCase() === inputHash);
-        } else if (rowPass === inputPass) {
+        } else if (rowPass !== '' && rowPass === inputPass) {
           isMatch = true;
           const cell = sheet.getRange(i + 1, passIdx + 1);
           cell.setNumberFormat('@');
           cell.setValue(inputHash);
         }
-        if (!isMatch) return { success: false, message: 'รหัสผ่านไม่ถูกต้อง' };
+        if (!isMatch) return fail();
+        // แจ้งว่าบัญชีถูกระงับเฉพาะเมื่อรหัสผ่านถูกต้องแล้ว (ไม่เปิดเผยข้อมูลบัญชีให้คนที่เดารหัส)
+        if (!isActive) return { success: false, message: 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ' };
+        clearLoginFail_(inputEmail);
         return {
           success: true,
           token: issueToken_(rowEmail),
@@ -497,9 +556,10 @@ function verifyLogin(email, password) {
         };
       }
     }
-    return { success: false, message: 'ไม่พบอีเมลนี้ในระบบ' };
+    return fail();
   } catch (error) {
-    return { success: false, message: 'Error: ' + error.message };
+    console.log('verifyLogin error: ' + error.message);
+    return { success: false, message: 'ระบบเข้าสู่ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง' };
   }
 }
 
@@ -543,6 +603,7 @@ function changePassword(clientToken, oldPassword, newPassword) {
 }
 
 function migrateAllPasswordsToHash() {
+  requireOwnerRun_();
   const sheet = getUserConfigSheet_();
   if (!sheet) throw new Error('ไม่พบชีต USER_CONFIG');
   const data = sheet.getDataRange().getValues();
@@ -641,13 +702,7 @@ function checkAndUpdateAutoStatus_() {
     const masterData = getRecords_('master'); const birthData = getRecords_('birth');
     masterData.forEach(function(m) {
       const st = clean_(m['สถานะ']); const type = clean_(m['ประเภทโค']); const cid = m.cattle_id;
-      if (st === 'เลี้ยงลูก' && type === 'แม่พันธุ์') {
-        const latestBirth = birthData.filter(b => b.cattle_id === cid).sort((a, b) => parseAnyDate_(b['วันที่คลอด']) - parseAnyDate_(a['วันที่คลอด']))[0];
-        if (latestBirth) {
-          const birthDate = parseAnyDate_(latestBirth['วันที่คลอด']);
-          if (birthDate && Math.floor((today - birthDate) / 86400000) >= 60) updateMaster_(cid, { 'สถานะ': 'ท้องว่าง' });
-        }
-      }
+      // (เดิม: เลี้ยงลูกเกิน 60 วัน → ท้องว่าง) ยกเลิกแล้ว — ใช้กฎ 4 เดือนใน reproTargetState_ / dailyReproRun และแสดง "พร้อมผสม" บนแดชบอร์ดแทน
       if (type === 'ลูกโค' && (st === '0-4 เดือน' || st === 'ใช้งาน')) {
         if (parseAnyDate_(m['วันเกิด']) && calcAgeMonths_(m['วันเกิด']) >= 4) updateMaster_(cid, { 'สถานะ': 'พร้อมขาย' });
       }
@@ -731,10 +786,24 @@ function getDashboardData_() {
     if (mStats.length === 0) mStats.push({ month: 'เม.ย. 2569', ai: 0, birth: 0 });
     let alerts = getAlerts_(ai, birth, health, master);
     try { alerts = alerts.concat(getExtraAlerts_(master)); } catch (e) {}
+    // แม่พันธุ์เลี้ยงลูกที่คลอดเกิน READY_TO_BREED_DAYS วันและยังไม่ผสมเทียมหลังคลอด = พร้อมผสม (นับเพื่อแสดงผลเท่านั้น ไม่แก้สถานะ)
+    let cowReadyToBreed = 0;
+    try {
+      const RX = buildReproIndex_();
+      master.forEach(function(r) {
+        if (clean_(r['ประเภทโค']) !== 'แม่พันธุ์' || clean_(r['สถานะ']) !== 'เลี้ยงลูก') return;
+        const owner = String(r['กลุ่มเจ้าของ'] || 'สหกรณ์').trim();
+        if (owner !== 'สหกรณ์' && owner !== '') return;
+        const id = clean_(r.cattle_id), lb = RX.birth[id];
+        if (!lb) return;
+        const aiSince = (RX.ai[id] || []).some(function(a) { return a.d > lb; });
+        if (!aiSince && (RX.today - lb) / 86400000 >= REPRO_RULES.READY_TO_BREED_DAYS) cowReadyToBreed++;
+      });
+    } catch (e) { console.warn('cowReadyToBreed: ' + e); }
     return {
       overview: {
         total: totalCattle, readyToSell: readyToSellCount, sold: soldCount, memberStats: { total: memberTotal, cow: memberCow, calf: memberCalf, fat: memberFat },
-        cow: { total: cowTotal, pregnant: cowPregnant, waiting: cowWaiting, empty: cowEmpty, nursing: cowNursing, bcs: { low: bcsLow, good: bcsGood, fat: bcsFat, unknown: bcsUnknown } },
+        cow: { total: cowTotal, pregnant: cowPregnant, waiting: cowWaiting, empty: cowEmpty, nursing: cowNursing, readyToBreed: cowReadyToBreed, bcs: { low: bcsLow, good: bcsGood, fat: bcsFat, unknown: bcsUnknown } },
         fat: { total: fatTotal, male: fatMale, female: fatFemale }, calf: { total: calfTotal, male: calfMale, female: calfFemale, age0to4: calf0to4, readyToSell: calfReadyToSell }
       },
       aiStats: { rate: aiTotalTested > 0 ? Math.round((aiPregnant / aiTotalTested) * 100) : 0, totalTested: aiTotalTested, pregnant: aiPregnant, failed: aiFailed, waiting: aiWait, noDate: aiNoDate, fyLabel: fy.label, fyYear: fy.beYear },
@@ -833,6 +902,13 @@ function preSave_(key, record, user, existing) {
       const want = clean_(record['รหัสน้ำเชื้อพ่อพันธุ์']);
       const pick = availableSemenLots_().find(function(s) { return s.sire === want || s.sireCode === want; });
       if (pick) { lot = pick.lot; record['รหัสล็อตน้ำเชื้อ'] = lot; }
+    }
+    // บันทึกผสมเทียมใหม่ต้องมีล็อตน้ำเชื้อเสมอ เพื่อให้ตัดสต็อกได้ถูกต้อง
+    if (!lot && !existing) {
+      const wantSire = clean_(record['รหัสน้ำเชื้อพ่อพันธุ์']);
+      throw new Error(wantSire
+        ? 'ไม่พบล็อตน้ำเชื้อของพ่อพันธุ์ ' + wantSire + ' ที่ยังมีหลอดคงเหลือและยังไม่หมดอายุ — กรุณารับน้ำเชื้อเข้าคลังหรือเลือกล็อตอื่นก่อนบันทึก'
+        : 'กรุณาเลือกล็อตน้ำเชื้อก่อนบันทึกการผสมเทียม เพื่อให้ระบบตัดสต็อกได้ถูกต้อง');
     }
     if (lot) {
       const stock = safeRecords_('semen').find(s => clean_(s['รหัสล็อตน้ำเชื้อ']) === lot);
@@ -974,6 +1050,7 @@ function afterSave_(key, record, user, isNew) {
       else if (res === 'ไม่ท้อง' || res === 'ผสมไม่ติด') updateData['สถานะ'] = 'ท้องว่าง';
       else updateData['สถานะ'] = 'รอตรวจท้อง';
       updateMaster_(cid, updateData);
+      reclassifyOne_(cid);
     }
     if (key === 'birth') {
       if (isNew) sendLineMessage_('🍼 [แจ้งเตือน: คลอดลูกโค]\n📍 แม่โคเบอร์: ' + (record.cow_tag_no || '-') + '\n📅 วันที่คลอด: ' + (record['วันที่คลอด'] || '-') + '\nเพศ: ' + (record['เพศลูกโค'] || '-') + '\n📝 ผู้บันทึก: ' + (record['ผู้บันทึก'] || user.name || 'ไม่ระบุ'));
@@ -984,6 +1061,7 @@ function afterSave_(key, record, user, isNew) {
       if (r === 'ท้อง' || r === 'ไม่ท้อง') {
         updateLatestPendingAi_(cid, r);
         updateMaster_(cid, { 'สถานะ': r === 'ท้อง' ? 'ตั้งท้อง' : 'ท้องว่าง' });
+        reclassifyOne_(cid);
       }
     }
   } catch (err) { console.log('afterSave_ Error: ' + err.message); }
@@ -1969,6 +2047,41 @@ function getPedigree(cid, clientToken) {
 }
 
 /** ข้อมูลสาธารณะสำหรับหน้า QR (ไม่มีต้นทุน/ข้อมูลส่วนบุคคล) */
+/**
+ * แปลงคำค้นของลูกค้า (รหัสระบบ / เบอร์หู / ไมโครชิป-RFID) เป็น cattle_id
+ * ถ้าเบอร์หูซ้ำ จะเลือกตัวที่ยังอยู่ในฝูงก่อน
+ */
+function resolveTraceId_(q) {
+  q = clean_(q);
+  if (!q || q.length > 60) return q;
+  const norm = s => String(s == null ? '' : s).trim().toLowerCase();
+  const key = norm(q);
+  const master = getRecords_('master');
+  if (master.some(r => norm(r.cattle_id) === key)) return master.find(r => norm(r.cattle_id) === key).cattle_id;
+  const idCols = r => Object.keys(r).filter(k => k === 'cow_tag_no' || /ไมโครชิป|microchip|rfid/i.test(k));
+  const hits = master.filter(r => idCols(r).some(k => norm(r[k]) === key));
+  if (!hits.length) return q;
+  const active = hits.find(r => !OUT_STATUSES.includes(clean_(r['สถานะ'])));
+  return (active || hits[0]).cattle_id;
+}
+
+// วันที่ที่ใช้แสดงหน้าลูกค้าได้: ต้องอยู่ระหว่างปี ค.ศ. 2000 ถึงวันนี้ (กันค่าว่าง/0 กลายเป็นปี 2512)
+function traceValidDate_(v) {
+  const d = parseAnyDate_(v);
+  if (!d || isNaN(d.getTime())) return null;
+  if (d.getFullYear() < 2000 || d > new Date()) return null;
+  return d;
+}
+
+// วันเกิดสำหรับหน้าลูกค้า: วันที่เต็ม → d/m/yyyy, มีแค่ปี → 'พ.ศ. 2568'
+function traceBirth_(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const s = String(v).trim();
+  if (/^\d{4}$/.test(s)) { const y = Number(s); return 'พ.ศ. ' + (y < 2400 ? y + 543 : y); }
+  const d = traceValidDate_(v);
+  return d ? formatDate_(d) : s;
+}
+
 function getTraceData_(id) {
   if (!id || id.length > 60) return { found: false };
   ensureSchema_(false);
@@ -1982,15 +2095,15 @@ function getTraceData_(id) {
   const weights = getRecords_('weight').filter(r => r.cattle_id === id).map(r => ({ date: r['วันที่ชั่ง'], kg: r['น้ำหนัก'] })).sort((a, b) => (parseAnyDate_(a.date) || 0) - (parseAnyDate_(b.date) || 0));
   const sale = getRecords_('sale').filter(r => r.cattle_id === id).sort((a, b) => (parseAnyDate_(b['วันที่ขาย / ตัดจำหน่าย']) || 0) - (parseAnyDate_(a['วันที่ขาย / ตัดจำหน่าย']) || 0))[0];
   const endD = sale ? parseAnyDate_(sale['วันที่ขาย / ตัดจำหน่าย']) : startOfDay_(new Date());
-  let fatStart = parseAnyDate_(m['วันที่เริ่มขุน']);
-  if (!fatStart && clean_(m['ประเภทโค']) === 'โคขุน') fatStart = parseAnyDate_(m['วันที่ซื้อเข้า']);
+  let fatStart = traceValidDate_(m['วันที่เริ่มขุน']);
+  if (!fatStart && clean_(m['ประเภทโค']) === 'โคขุน') fatStart = traceValidDate_(m['วันที่ซื้อเข้า']);
   const fatDays = fatStart && endD ? Math.max(0, Math.floor((endD - fatStart) / 86400000)) : null;
   const ctx = pedigreeCtx_();
   const ped = pedNode_(ctx, id, 2);
   const owner = String(m['กลุ่มเจ้าของ'] || 'สหกรณ์').trim();
   return {
     found: true, generatedAt: formatDateTime_(new Date()), brand: 'น.เนื้อ',
-    animal: { cattle_id: m.cattle_id, cow_tag_no: m.cow_tag_no, breed: m['สายพันธุ์'] || '-', sex: m['เพศ'] || '-', type: m['ประเภทโค'] || '-', birth: m['วันเกิด'] || '', ageMonths: m['อายุ(เดือน)'] || calcAgeMonths_(m['วันเกิด']), status: m['สถานะ'] || '-', source: m['แหล่งที่มา'] || '', farm: (owner === 'สหกรณ์' || owner === '') ? 'สหกรณ์การเกษตรวังชิ้น จำกัด' : 'ฟาร์มเครือข่ายสมาชิกสหกรณ์การเกษตรวังชิ้น', photo: m['รูปโค'] || '' },
+    animal: { cattle_id: m.cattle_id, cow_tag_no: m.cow_tag_no, breed: m['สายพันธุ์'] || '-', sex: m['เพศ'] || '-', type: m['ประเภทโค'] || '-', birth: traceBirth_(m['วันเกิด']), ageMonths: m['อายุ(เดือน)'] || calcAgeMonths_(m['วันเกิด']), status: m['สถานะ'] || '-', source: m['แหล่งที่มา'] || '', farm: (owner === 'สหกรณ์' || owner === '') ? 'สหกรณ์การเกษตรวังชิ้น จำกัด' : 'ฟาร์มเครือข่ายสมาชิกสหกรณ์การเกษตรวังชิ้น', photo: m['รูปโค'] || '' },
     pedigree: ped, vaccines: vaccines, treatmentsCount: treatments, withdrawal: getWithdrawalStatus_(id, health),
     fattening: { start: fatStart ? formatDate_(fatStart) : '', days: fatDays }, weights: weights.slice(-8),
     saleDate: sale ? sale['วันที่ขาย / ตัดจำหน่าย'] : ''
@@ -2188,12 +2301,14 @@ function diffDaysFromToday_(dStr) { const d = parseAnyDate_(dStr); if (!d) retur
 
 /** ตั้ง Trigger ให้รันทุกวัน 07:00 (รันครั้งเดียวจากหน้า Apps Script) */
 function installDailyTrigger() {
+  requireOwnerRun_();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sendDailyLineAlerts').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('sendDailyLineAlerts').timeBased().everyDays(1).atHour(7).create();
   Logger.log('ตั้งเวลาส่งแจ้งเตือนทุกวัน 07:00 แล้ว');
 }
 
-function sendDailyLineAlerts() {
+function sendDailyLineAlerts(e) {
+  requireTriggerOrOwner_(e);
   try {
     ensureSchema_(false);
     const master = getRecords_('master'); const ai = getRecords_('ai'); const birth = getRecords_('birth'); const hl = getRecords_('health');
@@ -2383,6 +2498,7 @@ function writeReportSheet_(name, header, rows) {
 
 /** ตรวจคุณภาพข้อมูลทั้งระบบ → ชีต DATA_AUDIT (รันซ้ำได้ ไม่แก้ข้อมูล) */
 function auditData() {
+  requireOwnerRun_();
   invalidate_();
   const out = []; // [ระดับ, ชีต, แถว, รหัส, ปัญหา, คำแนะนำ]
   const add = (lvl, sheet, row, id, prob, fix) => out.push([lvl, sheet, row, id, prob, fix]);
@@ -2472,8 +2588,10 @@ function auditData() {
 }
 
 // ---------- ซ่อมข้อมูลแบบกลไก (ปลอดภัย) ----------
-function previewRepairs() { return runRepairs_(false); }
-function applyRepairs() { return runRepairs_(true); }
+function previewRepairs() {
+  requireOwnerRun_(); return runRepairs_(false); }
+function applyRepairs() {
+  requireOwnerRun_(); return runRepairs_(true); }
 
 function runRepairs_(apply) {
   invalidate_();
@@ -2546,8 +2664,10 @@ function runRepairs_(apply) {
 }
 
 // ---------- กำหนด cattle_id ให้แถวที่ไม่มีรหัส (ยกเว้นแถวที่ไมโครชิป/เบอร์หูซ้ำกับตัวอื่น) ----------
-function previewAssignMissingIds() { return assignMissingIds_(false); }
-function applyAssignMissingIds() { return assignMissingIds_(true); }
+function previewAssignMissingIds() {
+  requireOwnerRun_(); return assignMissingIds_(false); }
+function applyAssignMissingIds() {
+  requireOwnerRun_(); return assignMissingIds_(true); }
 function assignMissingIds_(apply) {
   invalidate_();
   const sh = getSheet_('CATTLE_MASTER'); const h = getHeaders_(sh); const n = sh.getLastRow() - 1; if (n < 1) return 0;
@@ -2574,7 +2694,7 @@ function assignMissingIds_(apply) {
 //     ผสมเทียม/รอตรวจท้อง/ท้องว่าง แต่ยังไม่พบว่าท้อง = ยังเป็นโคขุน
 //     เลี้ยงลูกแต่ไม่ผสมเทียมหลังคลอดเกิน NURSING_MONTHS เดือน หรือ ผสมไม่ติดครบ MAX_AI_FAILS ครั้ง (นับหลังคลอดล่าสุด) → โคขุน สถานะ FATTEN_STATUS
 //     ไม่มีบันทึกเพียงพอให้สรุป (เช่น แม่พันธุ์ตั้งท้องที่ซื้อเข้ามาโดยไม่มีบันทึกผสม) → ไม่แตะ
-const REPRO_RULES = { NURSING_MONTHS: 4, MAX_AI_FAILS: 3, FATTEN_STATUS: 'เข้าขุน' };
+const REPRO_RULES = { NURSING_MONTHS: 4, MAX_AI_FAILS: 3, FATTEN_STATUS: 'เข้าขุน', READY_TO_BREED_DAYS: 60 };
 function buildReproIndex_() {
   const ai = {}, birth = {};
   getRecords_('ai').forEach(function(a) { const id = clean_(a.cattle_id); const d = parseAnyDate_(a['วันที่ผสมเทียม']); if (!id || !d) return;
@@ -2604,10 +2724,28 @@ function reproTargetState_(m, RX) {
     if (mo <= REPRO_RULES.NURSING_MONTHS) return { type: 'แม่พันธุ์', status: 'เลี้ยงลูก', why: 'คลอด ' + fmt(lb) + ' (' + mo.toFixed(1) + ' เดือน)' };
     return { type: 'โคขุน', status: REPRO_RULES.FATTEN_STATUS, why: 'คลอด ' + fmt(lb) + ' ผ่านมา ' + mo.toFixed(1) + ' เดือน ไม่มีการผสมหลังคลอด' };
   }
-  if (t === 'แม่พันธุ์' && (s === 'รอตรวจท้อง' || s === 'ท้องว่าง'))
-    return { type: 'โคขุน', status: s, why: 'ยังไม่พบว่าท้อง' };
+  // แม่พันธุ์มีได้เฉพาะสถานะ ตั้งท้อง / เลี้ยงลูก — สถานะอื่น (รอตรวจท้อง, ท้องว่าง, เข้าขุน ฯลฯ) → กลับเป็นโคขุน คงสถานะเดิม
+  if (t === 'แม่พันธุ์' && s !== 'ตั้งท้อง' && s !== 'เลี้ยงลูก')
+    return { type: 'โคขุน', status: s || REPRO_RULES.FATTEN_STATUS, why: 'ยังไม่พบว่าท้อง (สถานะ ' + (s || '-') + ')' };
   return null;
 }
+// จัดประเภทโคตัวเดียวตามกฎสืบพันธุ์ทันที (เรียกหลังบันทึกผสมเทียม/ตรวจท้อง) — ใช้กฎชุดเดียวกับ dailyReproRun
+function reclassifyOne_(cid) {
+  invalidate_();
+  const id = clean_(cid);
+  const m = getRecords_('master').find(function(r) { return clean_(r.cattle_id) === id; });
+  if (!m) return;
+  const tg = reproTargetState_(m, buildReproIndex_());
+  if (!tg) return;
+  const u = {};
+  if (clean_(m['ประเภทโค']) !== tg.type) u['ประเภทโค'] = tg.type;
+  if (clean_(m['สถานะ']) !== tg.status) u['สถานะ'] = tg.status;
+  if (Object.keys(u).length) {
+    updateMaster_(m.cattle_id, u);
+    logAction_('RECLASSIFY', 'ทะเบียนโค', id + ': ' + tg.why);
+  }
+}
+
 // ลูกโค: อายุครบ SALE_READY_MONTHS เดือน → สถานะ "พร้อมขาย" (ใช้วันคลอดจากบันทึกการเกิดก่อน ถ้าไม่มีใช้วันเกิดในทะเบียน — ข้ามตัวที่มีแค่ปีเกิด)
 const CALF_RULES = { SALE_READY_MONTHS: 4, YOUNG_STATUS: '0-4 เดือน', READY_STATUS: 'พร้อมขาย' };
 function calfTargetState_(m, RX) {
@@ -2619,8 +2757,10 @@ function calfTargetState_(m, RX) {
   if (mo < CALF_RULES.SALE_READY_MONTHS) return null;
   return { type: 'ลูกโค', status: CALF_RULES.READY_STATUS, why: 'ลูกโคอายุ ' + mo.toFixed(1) + ' เดือน (' + src + ')' };
 }
-function previewReclassifyBreeding() { return reclassifyBreeding_(false); }
-function applyReclassifyBreeding() { return reclassifyBreeding_(true); }
+function previewReclassifyBreeding() {
+  requireOwnerRun_(); return reclassifyBreeding_(false); }
+function applyReclassifyBreeding() {
+  requireOwnerRun_(); return reclassifyBreeding_(true); }
 function reclassifyBreeding_(apply, reportName) {
   invalidate_();
   const RX = buildReproIndex_(); const sh = getSheet_('CATTLE_MASTER'); const log = [], ups = [];
@@ -2640,8 +2780,21 @@ function reclassifyBreeding_(apply, reportName) {
 
 // ---------- รันจัดประเภทอัตโนมัติทุกวัน (แม่พันธุ์/โคขุน + ลูกโคพร้อมขาย) ----------
 // ผลแต่ละวันเขียนที่ชีต REPRO_DAILY_LOG (ไม่ทับ REPAIR_PREVIEW) และบันทึกใน USER_LOG ผ่าน logAction_
-function dailyReproRun() { return reclassifyBreeding_(true, 'REPRO_DAILY_LOG'); }
+function dailyReproRun(e) {
+  requireTriggerOrOwner_(e);
+  // คำนวณยอดคงเหลือคลังน้ำเชื้อใหม่ทุกวัน (กันยอดค้างกรณีมีการลบ/แก้แถวในชีตโดยตรง)
+  try { recomputeSemenUsage_(); } catch (err) { console.warn('recomputeSemenUsage_: ' + err); }
+  return reclassifyBreeding_(true, 'REPRO_DAILY_LOG');
+}
+
+// รันเองจากหน้า Apps Script (เลือกฟังก์ชันนี้ > Run) หลังลบ/แก้แถวผสมเทียม คลังน้ำเชื้อ หรือการเบิกในชีตโดยตรง
+function recalcSemenStock(e) {
+  requireTriggerOrOwner_(e);
+  recomputeSemenUsage_();
+  return 'คำนวณยอดคงเหลือคลังน้ำเชื้อใหม่เรียบร้อย';
+}
 function installDailyReproTrigger() {
+  requireOwnerRun_();
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'dailyReproRun').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('dailyReproRun').timeBased().everyDays(1).atHour(5).inTimezone('Asia/Bangkok').create();
   Logger.log('ตั้งเวลา dailyReproRun ทุกวันช่วง 05:00–06:00 น. (ก่อนแจ้งเตือน LINE 07:00) แล้ว');
@@ -2656,8 +2809,10 @@ const COST_BATCHES_2569 = [
   { from: 755, to: 783, total: 99290.16, label: 'กระจายต้นทุน ลูกโค 05/08/2026' },
   { from: 784, to: 933, total: 1114114.96, label: 'กระจายต้นทุน แม่พันธุ์ 05/08/2026' }
 ];
-function previewCostLedgerRepair() { return costLedgerRepair_(false); }
-function applyCostLedgerRepair() { return costLedgerRepair_(true); }
+function previewCostLedgerRepair() {
+  requireOwnerRun_(); return costLedgerRepair_(false); }
+function applyCostLedgerRepair() {
+  requireOwnerRun_(); return costLedgerRepair_(true); }
 function costLedgerRepair_(apply) {
   invalidate_();
   const sh = getSheet_('บันทึกต้นทุนรายตัว'); const h = getHeaders_(sh); const n = sh.getLastRow() - 1; if (n < 1) return 0;

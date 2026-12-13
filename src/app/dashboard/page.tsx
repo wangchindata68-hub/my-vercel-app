@@ -9,7 +9,7 @@ interface Dash {
     total: number;
     readyToSell: number;
     sold: number;
-    cow: { total: number; pregnant: number; waiting: number; empty: number; nursing: number };
+    cow: { total: number; pregnant: number; waiting: number; empty: number; nursing: number; readyToBreed?: number };
     fat: { total: number };
     calf: { total: number; age0to4: number; readyToSell: number };
     memberStats: { total: number };
@@ -176,7 +176,12 @@ function Overview({ dash, repro }: { dash: Dash; repro: Repro }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Stat label="โคของสหกรณ์" value={o.total} sub={`สมาชิกฝากเลี้ยง ${o.memberStats.total} ตัว`} />
-        <Stat label="แม่พันธุ์" value={o.cow.total} sub={`ตั้งท้อง ${o.cow.pregnant} · เลี้ยงลูก ${o.cow.nursing}`} tone="emerald" />
+        <Stat
+          label="แม่พันธุ์"
+          value={o.cow.total}
+          sub={`ตั้งท้อง ${o.cow.pregnant} · เลี้ยงลูก ${o.cow.nursing}${o.cow.readyToBreed !== undefined ? ` (พร้อมผสม ${o.cow.readyToBreed})` : ""}`}
+          tone="emerald"
+        />
         <Stat label="โคขุน" value={o.fat.total} sub={`พร้อมขาย ${o.readyToSell}`} />
         <Stat label="ลูกโค" value={o.calf.total} sub={`0–4 เดือน ${o.calf.age0to4} · พร้อมขาย ${o.calf.readyToSell}`} />
       </div>
