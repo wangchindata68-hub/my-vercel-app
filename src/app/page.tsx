@@ -24,12 +24,42 @@ async function HomeContent() {
     },
     {
       title: "ภาพรวมระบบ",
-      subtitle: "ดูสถิติและสรุปผล",
+      subtitle: "อัตราผสมติด / คัดกรองฝูง",
       href: "/dashboard",
       icon: "📊",
       cardClass: "bg-blue-50 border-blue-200 hover:bg-blue-100",
       titleClass: "text-blue-800",
       subClass: "text-blue-600",
+      allowMember: false,
+    },
+    {
+      title: "ผสมเทียม",
+      subtitle: "บันทึกผสม / เหนี่ยวนำ + RFID",
+      href: "/breeding",
+      icon: "🧬",
+      cardClass: "bg-pink-50 border-pink-200 hover:bg-pink-100",
+      titleClass: "text-pink-800",
+      subClass: "text-pink-600",
+      allowMember: false,
+    },
+    {
+      title: "ตรวจท้อง",
+      subtitle: "อัลตราซาวด์ / ระบบสืบพันธุ์",
+      href: "/repro",
+      icon: "🔬",
+      cardClass: "bg-violet-50 border-violet-200 hover:bg-violet-100",
+      titleClass: "text-violet-800",
+      subClass: "text-violet-600",
+      allowMember: false,
+    },
+    {
+      title: "คลังน้ำเชื้อ",
+      subtitle: "ถังสนาม / ระดับ LN2",
+      href: "/semen",
+      icon: "🧊",
+      cardClass: "bg-cyan-50 border-cyan-200 hover:bg-cyan-100",
+      titleClass: "text-cyan-800",
+      subClass: "text-cyan-600",
       allowMember: false,
     },
     {
@@ -68,7 +98,7 @@ async function HomeContent() {
         <InstallButton />
       </section>
 
-      <section className="grid grid-cols-3 gap-3 sm:gap-4">
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         {menuItems.map((item) => (
           <Link
             key={item.href}
