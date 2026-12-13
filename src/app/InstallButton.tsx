@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 
@@ -51,12 +51,12 @@ export default function InstallButton() {
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm p-3.5 rounded-xl space-y-1">
           <p className="font-semibold">วิธีเพิ่มลงหน้าจอโฮม:</p>
           <p>
-            • <strong>iPhone (Safari):</strong> กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น) ด้านล่าง แล้วเลือก{" "}
-            <strong>&quot;เพิ่มไปยังหน้าจอโฮม&quot;</strong>
+            • <strong>iPhone (Safari):</strong> กดปุ่มแชร์ด้านล่าง แล้วเลือก{" "}
+            <strong>เพิ่มไปยังหน้าจอโฮม</strong>
           </p>
           <p>
             • <strong>Android (Chrome):</strong> กดจุด 3 จุดมุมขวาบน แล้วเลือก{" "}
-            <strong>&quot;เพิ่มลงในหน้าจอหลัก&quot;</strong>
+            <strong>เพิ่มลงในหน้าจอหลัก</strong>
           </p>
         </div>
       )}

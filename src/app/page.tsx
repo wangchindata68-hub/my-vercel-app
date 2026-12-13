@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import InstallButton from "./InstallButton";
 
 const menuItems = [
