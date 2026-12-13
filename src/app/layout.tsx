@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Sarabun } from "next/font/google";
 import "./globals.css";
 
@@ -8,11 +8,23 @@ const sarabun = Sarabun({
   variable: "--font-sarabun",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#047857",
+};
+
 export const metadata: Metadata = {
   title: "ระบบบริหารจัดการ | Web App",
   description: "เว็บแอปพลิเคชันพัฒนาด้วย Next.js บน Vercel",
+  icons: {
+    icon: "/icon-512.png",
+    apple: "/icon-512.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "My Web App",
+  },
 };
-
 export default function RootLayout({
   children,
 }: {

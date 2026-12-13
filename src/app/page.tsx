@@ -1,5 +1,5 @@
 import Link from "next/link";
-
+import InstallButton from "./InstallButton";
 const menuItems = [
   {
     title: "ภาพรวมระบบ",
@@ -32,6 +32,7 @@ export default function HomePage() {
         <p className="text-sm text-slate-500 mt-1">
           เลือกเมนูที่ต้องการใช้งานด้านล่าง
         </p>
+        <InstallButton />
       </section>
 
       {/* เมนูแบบ 3 คอลัมน์ */}
