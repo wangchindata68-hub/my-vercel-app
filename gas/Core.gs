@@ -1044,7 +1044,7 @@ function afterSave_(key, record, user, isNew) {
     if (!cid) return;
     if (key === 'cost') recalcMasterCost_(cid);
     if (key === 'ai') {
-      if (isNew) sendLineMessage_('🧬 [แจ้งเตือน: บันทึกผสมเทียม]\n📍 เบอร์หูโค: ' + (record.cow_tag_no || '-') + '\n📅 วันที่ผสม: ' + (record['วันที่ผสมเทียม'] || '-') + '\n🐂 พ่อพันธุ์: ' + (record['รหัสน้ำเชื้อพ่อพันธุ์'] || '-') + (record['รหัสล็อตน้ำเชื้อ'] ? ' (ล็อต ' + record['รหัสล็อตน้ำเชื้อ'] + ')' : '') + '\n🧑‍🌾 ผู้ผสม: ' + (record['ผู้ผสมเทียม'] || '-') + (record['ประเมินเทคนิคการละลาย'] ? '\n🧊 การละลาย: ' + record['ประเมินเทคนิคการละลาย'] : '') + '\n📝 ผู้บันทึก: ' + user.name);
+      // ไม่ส่ง LINE ทันที — รวมไว้ในสรุปเช้า 07:00 (sendDailyLineAlerts) เพื่อประหยัดโควตา
       const res = clean_(record['ผลตรวจท้อง']); const updateData = {};
       if (res === 'ท้อง' || res === 'ตั้งท้อง' || record['ผลลัพธ์'] === 'ติดท้อง') { updateData['สถานะ'] = 'ตั้งท้อง'; updateData['ประเภทโค'] = 'แม่พันธุ์'; }
       else if (res === 'ไม่ท้อง' || res === 'ผสมไม่ติด') updateData['สถานะ'] = 'ท้องว่าง';
@@ -1053,7 +1053,7 @@ function afterSave_(key, record, user, isNew) {
       reclassifyOne_(cid);
     }
     if (key === 'birth') {
-      if (isNew) sendLineMessage_('🍼 [แจ้งเตือน: คลอดลูกโค]\n📍 แม่โคเบอร์: ' + (record.cow_tag_no || '-') + '\n📅 วันที่คลอด: ' + (record['วันที่คลอด'] || '-') + '\nเพศ: ' + (record['เพศลูกโค'] || '-') + '\n📝 ผู้บันทึก: ' + (record['ผู้บันทึก'] || user.name || 'ไม่ระบุ'));
+      // ไม่ส่ง LINE ทันที — รวมไว้ในสรุปเช้า 07:00 (sendDailyLineAlerts) เพื่อประหยัดโควตา
       ensureCalf_(record, user);
     }
     if (key === 'repro_exam') {
@@ -1495,7 +1495,7 @@ function createSyncProgram(payload, clientToken) {
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
     invalidate_();
     logAction_('CREATE_SYNC', 'เหนี่ยวนำการเป็นสัด ' + payload.protocol, programId + ' (' + cows.length + ' ตัว)');
-    sendLineMessage_('⏱️ [เริ่มโปรแกรมเหนี่ยวนำการเป็นสัด]\n' + proto.name + '\n🆔 ' + programId + '\n🐄 ' + cows.length + ' ตัว: ' + cows.map(c => c.cow_tag_no).join(', ') + '\n📅 เริ่ม ' + formatDateTime_(start) + '\n📝 ผู้สร้าง: ' + user.name);
+    // ไม่ส่ง LINE ทันที — นัดแต่ละขั้นของโปรแกรมจะขึ้นในสรุปเช้า 07:00
     return { ok: true, program_id: programId, count: cows.length, steps: rows.length, skipped: skipped };
   } finally { lock.releaseLock(); }
 }
@@ -2320,13 +2320,38 @@ function sendDailyLineAlerts(e) {
     alerts.sort((a, b) => a.diff - b.diff);
     const label = d => d < 0 ? '⛔ เลยกำหนด ' + Math.abs(d) + ' วัน' : (d === 0 ? '🔴 วันนี้' : '🟡 อีก ' + d + ' วัน');
 
-    // 1) สัตวบาล (กลุ่ม LINE)
+    // 1) สัตวบาล (กลุ่ม LINE) — รวมเป็นข้อความเดียวต่อวันเพื่อประหยัดโควตา LINE:
+    //    งานที่ถึงกำหนด + ผสมเทียม/คลอดของเมื่อวาน (ตามวันที่ผสม/วันที่คลอด) + (ถ้าไม่มีเจ้าหน้าที่รายคน) งานยกระดับ
     const staff = alerts.filter(a => a.diff <= 7);
-    if (staff.length) {
+    const recent = (rows, field) => rows.filter(r => { const d = diffDaysFromToday_(r[field]); return r[field] && d === -1; });
+    const newAi = recent(ai, 'วันที่ผสมเทียม');
+    const newBirth = recent(birth, 'วันที่คลอด');
+    const overdue = alerts.filter(a => a.diff <= -CONFIG.escalateAfterDays);
+    const officerTargets = overdue.length ? getOfficerTargets_() : [];
+    const escalateInGroup = overdue.length && !officerTargets.length;
+    if (staff.length || newAi.length || newBirth.length || escalateInGroup) {
       let msg = '🔔 [สรุปงานสัตวบาลประจำวัน - สหกรณ์วังชิ้น]\n\n';
-      staff.forEach((a, i) => { msg += (i + 1) + '. ' + a.type + ' ' + label(a.diff) + '\n📅 ' + a.date + '\n👉 ' + a.detail + '\n\n'; });
+      if (staff.length) {
+        msg += '📋 งานที่ต้องทำ\n';
+        staff.forEach((a, i) => { msg += (i + 1) + '. ' + a.type + ' ' + label(a.diff) + '\n📅 ' + a.date + '\n👉 ' + a.detail + '\n\n'; });
+      }
+      if (newAi.length) {
+        msg += '🧬 ผสมเทียมเมื่อวาน ' + newAi.length + ' ตัว\n';
+        newAi.slice(0, 30).forEach(r => { msg += '• เบอร์ ' + (r.cow_tag_no || '-') + ' (' + r['วันที่ผสมเทียม'] + ') พ่อพันธุ์ ' + (r['รหัสน้ำเชื้อพ่อพันธุ์'] || '-') + (r['ผู้ผสมเทียม'] ? ' · ' + r['ผู้ผสมเทียม'] : '') + '\n'; });
+        msg += '\n';
+      }
+      if (newBirth.length) {
+        msg += '🍼 คลอดเมื่อวาน ' + newBirth.length + ' ตัว\n';
+        newBirth.slice(0, 30).forEach(r => { msg += '• แม่โคเบอร์ ' + (r.cow_tag_no || '-') + ' (' + r['วันที่คลอด'] + ')' + (r['เพศลูกโค'] ? ' ลูก' + r['เพศลูกโค'] : '') + '\n'; });
+        msg += '\n';
+      }
+      if (escalateInGroup) {
+        msg += '⚠️ เลยกำหนดเกิน ' + CONFIG.escalateAfterDays + ' วัน ยังไม่ปิดงาน ' + overdue.length + ' รายการ\n';
+        overdue.slice(0, 40).forEach((a, i) => { msg += (i + 1) + '. ' + a.type + ' — ' + a.detail + ' (กำหนด ' + a.date + ')\n'; });
+        msg += '\n';
+      }
       msg += '👩‍🌾 กรุณาบันทึกผลในระบบเพื่อปิดงานนะคะ';
-      const ok = sendLineMessage_(msg); logNotify_('สัตวบาล', 'กลุ่ม LINE', staff.length, msg, ok);
+      const ok = sendLineMessage_(msg); logNotify_('สัตวบาล', 'กลุ่ม LINE', staff.length + newAi.length + newBirth.length, msg, ok);
     }
 
     // 2) เกษตรกรเจ้าของโค (ต้องยินยอม PDPA + มี LINE User ID)
@@ -2354,15 +2379,12 @@ function sendDailyLineAlerts(e) {
       });
     }
 
-    // 3) Escalation → เจ้าหน้าที่สหกรณ์
-    const overdue = alerts.filter(a => a.diff <= -CONFIG.escalateAfterDays);
-    if (overdue.length) {
+    // 3) Escalation → เจ้าหน้าที่สหกรณ์รายคน (ถ้าไม่มี รวมไว้ในข้อความกลุ่มข้อ 1 แล้ว)
+    if (overdue.length && officerTargets.length) {
       let msg = '⚠️ [ยกระดับ] งานสัตวบาลเลยกำหนดเกิน ' + CONFIG.escalateAfterDays + ' วัน และยังไม่ปิดงาน ' + overdue.length + ' รายการ\n\n';
       overdue.slice(0, 40).forEach((a, i) => { msg += (i + 1) + '. ' + a.type + ' — ' + a.detail + ' (กำหนด ' + a.date + ', เลย ' + Math.abs(a.diff) + ' วัน)\n'; });
       msg += '\nกรุณาติดตามทีมสัตวบาลให้บันทึกผลในระบบ';
-      const targets = getOfficerTargets_();
-      if (targets.length) targets.forEach(t => { const ok = sendLineMessage_(msg, t); logNotify_('เจ้าหน้าที่สหกรณ์', t, overdue.length, msg, ok); });
-      else { const ok = sendLineMessage_(msg); logNotify_('เจ้าหน้าที่สหกรณ์ (กลุ่มสัตวบาล)', 'กลุ่ม LINE', overdue.length, msg, ok); }
+      officerTargets.forEach(t => { const ok = sendLineMessage_(msg, t); logNotify_('เจ้าหน้าที่สหกรณ์', t, overdue.length, msg, ok); });
     }
   } catch (e) { console.log('Error Daily Alerts: ' + e.message); }
 }
