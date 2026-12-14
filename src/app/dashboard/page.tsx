@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { core } from "@/lib/core-client";
 import { Banner, Card, Empty, Loading, PageHeader, Stat, Tabs, btnGhost } from "../components/ui";
@@ -101,6 +102,9 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="ภาพรวมการดำเนินงาน" subtitle={repro ? `ข้อมูล ณ ${repro.generatedAt}` : undefined}>
+        <Link href="/reports" className={btnGhost}>
+          🖨️ พิมพ์ / ส่งออกรายงาน
+        </Link>
         <button type="button" className={btnGhost} onClick={() => { setLoading(true); load(); }}>
           รีเฟรช
         </button>

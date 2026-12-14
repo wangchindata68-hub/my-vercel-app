@@ -62,8 +62,9 @@ export const NAV: NavGroup[] = [
     label: "เพิ่มเติม",
     icon: "☰",
     roles: ALL,
-    match: ["/hub/more", "/feed", "/m/feed_qc", "/m/feed_ing", "/m/cost", "/m/farmer", "/m/mou", "/m/points", "/m/breed", "/admin"],
+    match: ["/hub/more", "/feed", "/m/feed_qc", "/m/feed_ing", "/m/cost", "/m/farmer", "/m/mou", "/m/points", "/m/breed", "/admin", "/reports"],
     items: [
+      { title: "พิมพ์ / ส่งออกรายงาน", subtitle: "ดาวน์โหลด CSV (Excel) · บันทึก PDF", href: "/reports", icon: "🖨️", roles: ALL },
       { title: "สูตรอาหาร TMR", subtitle: "คำนวณ CP / TDN / ต้นทุน", href: "/feed", icon: "🌾", roles: STAFF },
       { title: "QC วัตถุดิบ", subtitle: "ความชื้น / สารพิษเชื้อรา", href: "/m/feed_qc", icon: "🧪", roles: STAFF, badgeKinds: ["qc"] },
       { title: "ต้นทุนรายตัว", subtitle: "ฝ่ายบัญชีกรอกรายเดือน", href: "/m/cost", icon: "💰", roles: STAFF },

@@ -33,3 +33,29 @@
     color: #94a3b8;
   }
 }
+
+/* พิมพ์ / บันทึก PDF (หน้ารายงาน) — แนวนอน A4, ตัวอักษรเล็กลง, หัวตารางซ้ำทุกหน้า */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body {
+    background: #fff;
+  }
+  .report-table {
+    font-size: 9pt;
+    border-collapse: collapse;
+  }
+  .report-table th,
+  .report-table td {
+    border: 1px solid #cbd5e1;
+    padding: 2px 4px;
+  }
+  .report-table thead {
+    display: table-header-group;
+  }
+  .report-table tr {
+    break-inside: avoid;
+  }
+}
