@@ -25,7 +25,7 @@ export default function AppNav() {
 
   return (
     <>
-      <aside className="hidden md:block w-44 lg:w-52 shrink-0">
+      <aside className="print:hidden hidden md:block w-44 lg:w-52 shrink-0">
         <nav className="sticky top-20 space-y-1">
           {groups.map((g) => {
             const on = g.key === active;
@@ -46,7 +46,7 @@ export default function AppNav() {
       </aside>
 
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200"
+        className="print:hidden md:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="max-w-md mx-auto grid" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
