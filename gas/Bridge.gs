@@ -369,6 +369,11 @@ function authorizeBridge() {
   APP.spreadsheetId = SS_ID;
   ScriptApp.getProjectTriggers();
   PropertiesService.getScriptProperties().getKeys();
-  try { UrlFetchApp.fetch('https://api.line.me/v2/bot/info', { muteHttpExceptions: true }); } catch (e) {}
-  Logger.log('อนุญาตสิทธิ์เรียบร้อย — ชีต: ' + ss_().getName());
+  try {
+    UrlFetchApp.fetch('https://api.line.me/v2/bot/info', { muteHttpExceptions: true });
+  } catch (e) {
+    // ไม่ซ่อนข้อผิดพลาด: ถ้ายังไม่ได้สิทธิ์ "เชื่อมต่อบริการภายนอก" ต้องเห็นตรงนี้
+    throw new Error('ยังไม่ได้สิทธิ์ส่งข้อมูลออกไปที่ LINE (script.external_request) — ลบการเข้าถึงที่ myaccount.google.com/connections แล้ว Run ใหม่ และติ๊กเลือกสิทธิ์ทั้งหมด: ' + e);
+  }
+  Logger.log('อนุญาตสิทธิ์เรียบร้อย (รวมสิทธิ์ส่ง LINE) — ชีต: ' + ss_().getName());
 }
