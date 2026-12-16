@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Sarabun } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
+import Image from "next/image";
 import AppNav from "./AppNav";
 import OfflineSync from "./OfflineSync";
 
@@ -41,9 +42,24 @@ export default function RootLayout({
         {/* แถบด้านบน */}
         <header className="print:hidden bg-white border-b border-slate-200 sticky top-0 z-10">
           <div className="max-w-[1600px] mx-auto px-4 lg:px-8 h-14 flex items-center justify-between">
-            <span className="font-bold text-lg text-emerald-700">
-              WC Beef Cattle
-            </span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Image
+                src="/coop-logo.webp"
+                alt="โลโก้สหกรณ์การเกษตรวังชิ้น จำกัด"
+                width={40}
+                height={40}
+                priority
+                className="h-10 w-10 shrink-0 rounded-full"
+              />
+              <div className="leading-tight min-w-0">
+                <div className="font-bold text-lg text-emerald-700">
+                  WC Beef Cattle
+                </div>
+                <div className="text-xs text-slate-500 truncate">
+                  สหกรณ์การเกษตรวังชิ้น จำกัด
+                </div>
+              </div>
+            </div>
             <OfflineSync />
           </div>
         </header>
