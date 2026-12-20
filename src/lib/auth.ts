@@ -15,8 +15,11 @@ export interface SessionUser {
 export const SESSION_COOKIE = "wc_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 วัน
 
-function getSecret(): string {
-  return process.env.SESSION_SECRET || process.env.GAS_API_KEY || "wc-beef-fallback-secret";
+// ไม่มีค่าสำรองตายตัว: repo นี้เป็นสาธารณะ ถ้าใส่ค่าตายตัวไว้ ใครก็อ่านแล้วปลอม session ได้
+// ถ้าไม่ได้ตั้งทั้ง SESSION_SECRET และ GAS_API_KEY ระบบจะไม่ออก session และไม่รับ session ใด ๆ
+function getSecret(): string | null {
+  const s = process.env.SESSION_SECRET || process.env.GAS_API_KEY;
+  return s ? s : null;
 }
 
 export function createSessionToken(user: Omit<SessionUser, "exp">): string {
@@ -24,8 +27,10 @@ export function createSessionToken(user: Omit<SessionUser, "exp">): string {
     ...user,
     exp: Date.now() + SESSION_MAX_AGE * 1000,
   };
+  const secret = getSecret();
+  if (!secret) throw new Error("ยังไม่ได้ตั้ง SESSION_SECRET (หรือ GAS_API_KEY) ใน Environment Variables");
   const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = crypto.createHmac("sha256", getSecret()).update(data).digest("hex");
+  const sig = crypto.createHmac("sha256", secret).update(data).digest("hex");
   return `${data}.${sig}`;
 }
 
@@ -34,8 +39,10 @@ export function verifySessionToken(token?: string): SessionUser | null {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [data, sig] = parts;
+  const secret = getSecret();
+  if (!secret) return null;
 
-  const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("hex");
+  const expected = crypto.createHmac("sha256", secret).update(data).digest("hex");
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
