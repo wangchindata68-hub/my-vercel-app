@@ -40,7 +40,7 @@ export const NAV: NavGroup[] = [
       { title: "สุขภาพ / วัคซีน", subtitle: "รักษา · ระยะหยุดยา", href: "/m/health", icon: "🩺", roles: STAFF, badgeKinds: ["vaccine", "health"] },
       { title: "น้ำหนัก / BCS", subtitle: "ชั่ง · ADG อัตโนมัติ", href: "/m/weight", icon: "⚖️", roles: STAFF },
       { title: "ขาย / ตัดจำหน่าย", subtitle: "ขาย · ตาย · คัดทิ้ง · โอนออก", href: "/m/sale", icon: "🧾", roles: STAFF },
-      { title: "QR ย้อนกลับ", subtitle: "หน้าข้อมูลสำหรับลูกค้า", href: "/trace/WC-COW-0001", icon: "🔍", roles: ALL },
+      { title: "พิมพ์ QR ติดตัวโค", subtitle: "เลือกหลายตัว · ลง A4", href: "/cattle/qr", icon: "🔳", roles: ALL },
     ],
   },
   {
@@ -101,7 +101,7 @@ export const QUICK: Record<Role, NavItem[]> = {
   ],
   member: [
     { title: "โคของฉัน", subtitle: "", href: "/cattle", icon: "🐂", roles: ["member"] },
-    { title: "QR ย้อนกลับ", subtitle: "", href: "/trace/WC-COW-0001", icon: "🔍", roles: ["member"] },
+    { title: "พิมพ์ QR ติดตัวโค", subtitle: "", href: "/cattle/qr", icon: "🔳", roles: ["member"] },
   ],
 };
 

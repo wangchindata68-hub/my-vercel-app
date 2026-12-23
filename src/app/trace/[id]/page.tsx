@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { getMe } from "@/lib/core-client";
+import { ageText } from "@/lib/trace";
 
 interface TraceData {
   cattle_id: string;
@@ -25,6 +27,11 @@ function TraceContent() {
   const [data, setData] = useState<TraceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    getMe().then((me) => setLoggedIn(!!me)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -88,7 +95,7 @@ function TraceContent() {
             <div>
               <p className="text-xs text-slate-500">วันเกิด (อายุ)</p>
               <p className="font-semibold">
-                {data.birth_date || "-"} ({data.age || "-"})
+                {data.birth_date || "-"} ({ageText(data.birth_date) || data.age || "-"})
               </p>
             </div>
             <div>
@@ -113,11 +120,14 @@ function TraceContent() {
         </div>
       )}
 
-      <div className="text-center">
-        <Link href="/cattle" className="text-xs text-emerald-700 hover:underline">
-          ← กลับหน้าทะเบียนโค
-        </Link>
-      </div>
+      {/* เฉพาะเจ้าหน้าที่/สมาชิกที่เข้าสู่ระบบ ลูกค้าที่สแกน QR ไม่เห็น */}
+      {loggedIn && (
+        <div className="text-center">
+          <Link href="/cattle" className="text-xs text-emerald-700 hover:underline">
+            ← กลับหน้าทะเบียนโค
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

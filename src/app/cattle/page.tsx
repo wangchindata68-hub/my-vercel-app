@@ -322,7 +322,13 @@ export default function CattlePage() {
                   href={`/trace/${encodeURIComponent(cow.cattle_id || "")}`}
                   className="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium"
                 >
-                  QR ย้อนกลับ
+                  หน้าลูกค้า
+                </Link>
+                <Link
+                  href={`/cattle/qr?id=${encodeURIComponent(cow.cattle_id || "")}`}
+                  className="text-xs px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-medium"
+                >
+                  พิมพ์ QR
                 </Link>
               </div>
             </div>
