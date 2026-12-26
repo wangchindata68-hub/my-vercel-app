@@ -2054,7 +2054,7 @@ function buildReproAnalytics_() {
   if (cows.length && repeatBreeders.length / cows.length >= 0.1) insights.push({ level: 'bad', text: '🐄 ปัจจัยแม่โค: มีโคผสมซ้ำ ≥3 ครั้ง ' + repeatBreeders.length + ' ตัว (' + Math.round(repeatBreeders.length / cows.length * 100) + '% ของฝูง) — ส่งตรวจอัลตราซาวด์/ประเมิน BCS/ตรวจ QC สารพิษในอาหาร' });
   const unfit = cowRows.filter(r => r.lastExam && r.lastExam.fit === 'ไม่ใช่').length;
   if (unfit) insights.push({ level: 'warn', text: '🔬 ผลตรวจล่าสุดไม่พร้อมผสม ' + unfit + ' ตัว — รักษาก่อนเข้าโปรแกรมผสม' });
-  if (summary.sr !== null && summary.sr < 60) insights.push({ level: 'warn', text: '📉 Submission Rate ' + summary.sr + '% (< 60%) — แม่โคพร้อมผสมแต่ไม่ได้ผสมในรอบ 21 วัน แนะนำใช้โปรแกรมเหนี่ยวนำการเป็นสัด + TAI' });
+  if (summary.sr !== null && summary.sr < 60) insights.push({ level: 'warn', text: '📉 อัตราการได้ผสม ' + summary.sr + '% (< 60%) — แม่โคพร้อมผสมแต่ไม่ได้ผสมในรอบ 21 วัน แนะนำใช้โปรแกรมเหนี่ยวนำการเป็นสัด + TAI' });
   try {
     const qcFail = safeRecords_('feed_qc').filter(q => q['ผลประเมิน QC'] === 'ไม่ผ่าน' && parseAnyDate_(q['วันที่ตรวจ']) && parseAnyDate_(q['วันที่ตรวจ']) >= new Date(today.getTime() - 90 * DAY));
     if (qcFail.length) insights.push({ level: 'bad', text: '🧪 พบวัตถุดิบไม่ผ่าน QC ใน 90 วัน ' + qcFail.length + ' ล็อต (' + qcFail.map(q => q['วัตถุดิบ']).join(', ') + ') — Zearalenone/Aflatoxin สัมพันธ์กับการแท้งและผสมไม่ติด' });

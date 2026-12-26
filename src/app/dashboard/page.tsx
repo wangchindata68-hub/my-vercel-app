@@ -112,7 +112,7 @@ export default function DashboardPage() {
         </button>
       </PageHeader>
       {loading ? (
-        <Loading text="กำลังคำนวณสถิติจาก Google Sheets..." />
+        <Loading text="กำลังคำนวณสถิติ..." />
       ) : error || !dash || !repro ? (
         <Banner kind="error">{error || "โหลดข้อมูลไม่สำเร็จ"}</Banner>
       ) : (
@@ -121,7 +121,7 @@ export default function DashboardPage() {
           <Tabs<Tab>
             tabs={[
               { key: "overview", label: "📊 ภาพรวมฝูง" },
-              { key: "cycles", label: "🔁 Submission × Conception" },
+              { key: "cycles", label: "🔁 ผลผสมรายรอบ" },
               { key: "herd", label: `🏷️ คัดกรอง A/B/C` },
               { key: "factors", label: "🔍 ปัจจัยผสมติด" },
             ]}
@@ -192,11 +192,21 @@ function Overview({ dash, repro }: { dash: Dash; repro: Repro }) {
         <Stat label="ลูกโค" value={o.calf.total} sub={`0–4 เดือน ${o.calf.age0to4} · พร้อมขาย ${o.calf.readyToSell}`} />
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="Submission Rate (3 รอบล่าสุด)" value={s.sr === null ? "-" : `${s.sr}%`} sub={`ผสม ${s.submitted}/${s.eligible} ตัวที่พร้อมผสม`} tone={s.sr !== null && s.sr < 60 ? "amber" : "blue"} />
-        <Stat label="Conception Rate (3 รอบล่าสุด)" value={s.cr === null ? "-" : `${s.cr}%`} sub={`ติด ${s.pregnant} · ไม่ติด ${s.failed} · รอ ${s.waiting}`} tone={pctTone(s.cr, s.target)} />
-        <Stat label="Pregnancy Rate (SR × CR)" value={s.pr === null ? "-" : `${s.pr}%`} sub={s.window} />
-        <Stat label="กลุ่มคัดกรอง" value={`${repro.groups.A}/${repro.groups.B}/${repro.groups.C}`} sub="A / B / C" tone={repro.groups.C ? "red" : "slate"} />
+        <Stat label="อัตราการได้ผสม (3 รอบล่าสุด)" value={s.sr === null ? "-" : `${s.sr}%`} sub={`โคพร้อมผสม ได้ผสมแล้ว ${s.submitted} จาก ${s.eligible} (นับรวมทุกรอบ)`} tone={s.sr !== null && s.sr < 60 ? "amber" : "blue"} />
+        <Stat label="ผสมแล้วติดท้อง (3 รอบล่าสุด)" value={s.cr === null ? "-" : `${s.cr}%`} sub={`ติด ${s.pregnant} · ไม่ติด ${s.failed} · รอผล ${s.waiting}${s.pregnant + s.failed > 0 && s.pregnant + s.failed < 10 ? " — รู้ผลน้อย ยังสรุปไม่ได้" : ""}`} tone={pctTone(s.cr, s.target)} />
+        <Stat label="อัตราการตั้งท้องต่อรอบ" value={s.pr === null ? "-" : `${s.pr}%`} sub={s.pr === null ? s.window : `โคพร้อมผสม 100 ตัว ท้องราว ${Math.round(s.pr)} ตัวต่อรอบ 21 วัน`} />
+        <Stat label="กลุ่มคัดกรอง" value={`${repro.groups.A}/${repro.groups.B}/${repro.groups.C}`} sub="A ปกติ / B เฝ้าดู / C พิจารณาคัดออก" tone={repro.groups.C ? "red" : "slate"} />
       </div>
+      <details className="bg-white rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-700">
+        <summary className="cursor-pointer font-medium text-slate-800">ตัวเลขผสมพันธุ์เหล่านี้หมายถึงอะไร</summary>
+        <ul className="mt-2 space-y-1.5 list-disc pl-5">
+          <li><b>อัตราการได้ผสม</b> (Submission Rate): โคที่พร้อมผสม ได้ผสมจริงกี่ % ในแต่ละรอบ 21 วัน โคที่ยังไม่ได้ผสมจะถูกนับซ้ำทุกรอบ</li>
+          <li><b>ผสมแล้วติดท้อง</b> (Conception Rate): นับเฉพาะครั้งที่รู้ผลตรวจท้องแล้ว เป้าหมาย {s.target}%</li>
+          <li><b>อัตราการตั้งท้องต่อรอบ</b> (Pregnancy Rate): สองค่าแรกคูณกัน</li>
+          <li><b>กลุ่มคัดกรอง</b>: ดูจากจำนวนครั้งที่ผสมไม่ติด วันท้องว่าง คะแนนร่างกาย (BCS) ผลตรวจ และต้นทุน ดูรายตัวได้ที่แท็บ “คัดกรอง A/B/C”</li>
+        </ul>
+        <p className="mt-2 text-xs text-slate-500">ช่วงข้อมูล {s.window}</p>
+      </details>
       {o.hired && o.hired.total > 0 && (
         <Card title={`🤝 โคที่ให้สมาชิกเลี้ยง ${o.hired.total} ตัว (${o.hired.byFarm.length} ราย)`}>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -252,14 +262,14 @@ function Cycles({ repro }: { repro: Repro }) {
                 พร้อมผสม {c.eligible} · ผสม {c.submitted} ตัว ({c.services} ครั้ง) · ติด {c.pregnant} / ไม่ติด {c.failed} / รอ {c.waiting}
               </span>
             </div>
-            <Bar label="SR" value={c.sr} color="bg-blue-500" />
-            <Bar label="CR" value={c.cr} color={c.cr !== null && c.cr >= target ? "bg-emerald-500" : "bg-amber-500"} target={target} />
-            <Bar label="PR" value={c.pr} color="bg-violet-500" />
+            <Bar label="ได้ผสม" value={c.sr} color="bg-blue-500" />
+            <Bar label="ติดท้อง" value={c.cr} color={c.cr !== null && c.cr >= target ? "bg-emerald-500" : "bg-amber-500"} target={target} />
+            <Bar label="ตั้งท้อง" value={c.pr} color="bg-violet-500" />
           </div>
         ))}
       </div>
       <p className="text-[11px] text-slate-500">
-        SR = แม่โคพร้อมผสมที่ได้ผสมในรอบ ÷ แม่โคพร้อมผสม · CR = ติดท้อง ÷ ครั้งที่ทราบผล · PR = SR × CR · เส้นดำ = เป้าหมาย {target}%
+        ได้ผสม = แม่โคที่ได้ผสมในรอบ ÷ แม่โคพร้อมผสม · ติดท้อง = ครั้งที่ติด ÷ ครั้งที่ทราบผล · ตั้งท้อง = ได้ผสม × ติดท้อง · เส้นดำ = เป้าหมาย {target}%
       </p>
     </Card>
   );
@@ -268,7 +278,7 @@ function Cycles({ repro }: { repro: Repro }) {
 function Bar({ label, value, color, target }: { label: string; value: number | null; color: string; target?: number }) {
   return (
     <div className="flex items-center gap-2 mb-0.5">
-      <span className="w-7 text-[11px] text-slate-500">{label}</span>
+      <span className="w-12 text-[11px] text-slate-500">{label}</span>
       <div className="relative flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
         <div className={`h-full ${color}`} style={{ width: `${Math.min(100, value || 0)}%` }} />
         {target !== undefined && <div className="absolute top-0 h-full w-0.5 bg-slate-800" style={{ left: `${target}%` }} />}
