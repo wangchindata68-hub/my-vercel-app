@@ -14,6 +14,8 @@ interface Dash {
     fat: { total: number };
     calf: { total: number; age0to4: number; readyToSell: number };
     memberStats: { total: number };
+    /** โคสหกรณ์ที่จ้างสมาชิกเลี้ยง (รวมอยู่ใน total แล้ว) */
+    hired?: { total: number; byFarm: { farm: string; n: number }[] };
   };
   aiStats: { rate: number; totalTested: number; pregnant: number; failed: number; waiting: number; fyLabel: string };
   alerts: { type: string; date: string; detail: string; kind?: string }[];
@@ -179,7 +181,7 @@ function Overview({ dash, repro }: { dash: Dash; repro: Repro }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="โคของสหกรณ์" value={o.total} sub={`สมาชิกฝากเลี้ยง ${o.memberStats.total} ตัว`} />
+        <Stat label="โคของสหกรณ์" value={o.total} sub={`ให้สมาชิกเลี้ยง ${o.hired?.total ?? "-"} ตัว${o.memberStats.total ? ` · โคของสมาชิกเอง ${o.memberStats.total} ตัว (ไม่รวม)` : ""}`} />
         <Stat
           label="แม่พันธุ์"
           value={o.cow.total}
@@ -195,6 +197,19 @@ function Overview({ dash, repro }: { dash: Dash; repro: Repro }) {
         <Stat label="Pregnancy Rate (SR × CR)" value={s.pr === null ? "-" : `${s.pr}%`} sub={s.window} />
         <Stat label="กลุ่มคัดกรอง" value={`${repro.groups.A}/${repro.groups.B}/${repro.groups.C}`} sub="A / B / C" tone={repro.groups.C ? "red" : "slate"} />
       </div>
+      {o.hired && o.hired.total > 0 && (
+        <Card title={`🤝 โคที่ให้สมาชิกเลี้ยง ${o.hired.total} ตัว (${o.hired.byFarm.length} ราย)`}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {o.hired.byFarm.map((f) => (
+              <div key={f.farm} className="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2 text-sm">
+                <span className="text-slate-700 truncate">{f.farm}</span>
+                <span className="font-bold text-slate-900 whitespace-nowrap">{f.n} ตัว</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-500">โคของสหกรณ์ที่จ้างเลี้ยง (สถานที่เลี้ยง = ฟาร์มสมาชิก) นับรวมอยู่ในโคของสหกรณ์แล้ว</p>
+        </Card>
+      )}
       <Card title={`งานที่ต้องติดตาม (${dash.alerts.length})`}>
         {dash.alerts.length === 0 ? (
           <Empty>ไม่มีงานค้าง</Empty>

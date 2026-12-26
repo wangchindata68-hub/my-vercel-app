@@ -741,6 +741,7 @@ function getDashboardData_() {
   try {
     const master = getRecords_('master'); const ai = getRecords_('ai'); const birth = getRecords_('birth'); const health = getRecords_('health');
     let totalCattle = 0, readyToSellCount = 0, soldCount = 0, memberTotal = 0, memberCow = 0, memberCalf = 0, memberFat = 0;
+    let hiredTotal = 0; const hiredByFarm = {}; // โคสหกรณ์ที่จ้างสมาชิกเลี้ยง (สถานที่เลี้ยง = ฟาร์มสมาชิก)
     let cowTotal = 0, cowEmpty = 0, cowPregnant = 0, cowWaiting = 0, cowNursing = 0, fatTotal = 0, fatMale = 0, fatFemale = 0;
     let calfTotal = 0, calfMale = 0, calfFemale = 0, calf0to4 = 0, calfReadyToSell = 0, bcsLow = 0, bcsGood = 0, bcsFat = 0, bcsUnknown = 0;
     master.forEach(function(r) {
@@ -753,6 +754,10 @@ function getDashboardData_() {
         return;
       }
       totalCattle++;
+      if (clean_(r['สถานที่เลี้ยง']) === 'ฟาร์มสมาชิก') {
+        const farm = clean_(r['ชื่อฟาร์ม/สมาชิก']) || 'ไม่ระบุผู้เลี้ยง';
+        hiredTotal++; hiredByFarm[farm] = (hiredByFarm[farm] || 0) + 1;
+      }
       if (st === 'พร้อมขาย' || st === 'พร้อมจำหน่าย') readyToSellCount++;
       const isFemale = (sex === 'เพศเมีย' || sex === 'เมีย' || sex.toLowerCase() === 'f');
       if (ty === 'แม่พันธุ์') {
@@ -813,6 +818,7 @@ function getDashboardData_() {
     return {
       overview: {
         total: totalCattle, readyToSell: readyToSellCount, sold: soldCount, memberStats: { total: memberTotal, cow: memberCow, calf: memberCalf, fat: memberFat },
+        hired: { total: hiredTotal, byFarm: Object.keys(hiredByFarm).map(function(k) { return { farm: k, n: hiredByFarm[k] }; }).sort(function(a, b) { return b.n - a.n || a.farm.localeCompare(b.farm, 'th'); }) },
         cow: { total: cowTotal, pregnant: cowPregnant, waiting: cowWaiting, empty: cowEmpty, nursing: cowNursing, readyToBreed: cowReadyToBreed, bcs: { low: bcsLow, good: bcsGood, fat: bcsFat, unknown: bcsUnknown } },
         fat: { total: fatTotal, male: fatMale, female: fatFemale }, calf: { total: calfTotal, male: calfMale, female: calfFemale, age0to4: calf0to4, readyToSell: calfReadyToSell }
       },

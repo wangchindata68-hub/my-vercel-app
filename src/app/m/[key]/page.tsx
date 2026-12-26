@@ -7,6 +7,7 @@ import {
   QUEUED_MSG, core, getMe, isQueued, isoToThai, optLabel, optValue, thaiToIso, todayIso,
   type CattleOption, type FieldDef, type ListResult, type Me, type ModuleInfo, type Row,
 } from "@/lib/core-client";
+import { tagInUse } from "@/lib/tags";
 import { canWriteModule, editableFields } from "@/lib/permissions";
 import { WEIGHT_AUTO_FIELDS, WEIGHT_LIST_COLUMNS, weightPreview } from "@/lib/weight";
 import { Banner, Card, CowPicker, Empty, Field, Loading, PageHeader, btnGhost, btnPrimary, inputCls } from "../../components/ui";
@@ -73,6 +74,7 @@ function ModulePage() {
   const [form, setForm] = useState<Row>({});
   const [cow, setCow] = useState<CattleOption | null>(null);
   const [pdpa, setPdpa] = useState(false);
+  const [dupOk, setDupOk] = useState(false);
   const [saving, setSaving] = useState(false);
   const [limit, setLimit] = useState(300);
 
@@ -82,8 +84,8 @@ function ModulePage() {
       const [u, m, l] = await Promise.all([
         getMe(),
         core<ModuleInfo>("module", { module: key }),
-        // น้ำหนัก: ต้องมีประวัติครบทุกตัว เพื่อหาน้ำหนักครั้งก่อน (รวมตอนไม่มีสัญญาณ)
-        core<ListResult>("list", { module: key, limit: key === "weight" ? 5000 : limit }),
+        // ทะเบียนโค: โหลดครบทุกตัวเพื่อให้ค้นหาเจอและตรวจเบอร์หูซ้ำได้ · น้ำหนัก: ต้องมีประวัติครบทุกตัว เพื่อหาน้ำหนักครั้งก่อน (รวมตอนไม่มีสัญญาณ)
+        core<ListResult>("list", { module: key, limit: key === "weight" || key === "master" ? 5000 : limit }),
       ]);
       setMe(u);
       setInfo(withSaleType(m));
@@ -132,6 +134,14 @@ function ModulePage() {
     return recs.filter((r) => Object.values(r).some((v) => cellText(v).toLowerCase().includes(s)));
   }, [list, q]);
 
+  // เตือนเมื่อตั้งเบอร์หูซ้ำกับโคที่ยังอยู่ในฝูง (เบอร์เดิมที่ไม่ได้แก้ ไม่ต้องยืนยันซ้ำ)
+  const dupTags = useMemo(() => {
+    if (key !== "master" || !editing || !list) return [];
+    const tag = String(form.cow_tag_no ?? "").trim();
+    if (editing.cattle_id && tag === cellText(editing.cow_tag_no).trim()) return [];
+    return tagInUse(list.records, tag, editing.cattle_id || "");
+  }, [key, editing, list, form.cow_tag_no]);
+
   function openNew(preset: CattleOption | null = null) {
     const init: Row = {};
     formFields.forEach((f) => {
@@ -140,6 +150,7 @@ function ModulePage() {
     setForm(init);
     setCow(preset);
     setPdpa(false);
+    setDupOk(false);
     setEditing({});
     setMsg("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -159,6 +170,7 @@ function ModulePage() {
         : null
     );
     setPdpa(true);
+    setDupOk(false);
     setEditing(r);
     setMsg("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -173,6 +185,10 @@ function ModulePage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!info || !editing) return;
+    if (dupTags.length && !dupOk) {
+      setMsg("เบอร์หูซ้ำกับโคที่ยังอยู่ในฝูง — ตรวจเบอร์ที่ตัวโค หรือติ๊กยืนยันก่อนบันทึก");
+      return;
+    }
     const isNew = !editing[info.primaryKey];
     const rec: Record<string, string> = {};
     if (!isNew) rec[info.primaryKey] = editing[info.primaryKey];
@@ -267,10 +283,24 @@ function ModulePage() {
               )}
               {formFields.map((f) => (
                 <Field key={f.name} label={f.label + (f.required ? " *" : "")} wide={f.type === "textarea"}>
-                  <Input f={f} value={form[f.name] ?? ""} disabled={locked(f)} onChange={(v) => setForm((p) => ({ ...p, [f.name]: v }))} />
+                  <Input f={f} value={form[f.name] ?? ""} disabled={locked(f)} onChange={(v) => { if (f.name === "cow_tag_no") setDupOk(false); setForm((p) => ({ ...p, [f.name]: v })); }} />
                 </Field>
               ))}
             </div>
+            {dupTags.length > 0 && (
+              <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 text-sm text-amber-900 space-y-2">
+                <p className="font-semibold">⚠️ เบอร์หู {form.cow_tag_no} มีโคในฝูงใช้อยู่แล้ว {dupTags.length} ตัว</p>
+                <ul className="list-disc pl-5">
+                  {dupTags.slice(0, 5).map((r) => (
+                    <li key={r.cattle_id}>{[r.cattle_id, r["ประเภทโค"], r["เพศ"], r["สถานะ"], r["ชื่อฟาร์ม/สมาชิก"]].filter(Boolean).join(" · ")}</li>
+                  ))}
+                </ul>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-1" checked={dupOk} onChange={(e) => setDupOk(e.target.checked)} />
+                  <span>ตรวจที่ตัวโคแล้ว เบอร์ซ้ำกันจริง ให้บันทึกได้</span>
+                </label>
+              </div>
+            )}
             {key === "weight" && (
               <WeightSummary records={list.records} cow={cow} date={form["วันที่ชั่ง"] || ""} kg={form["น้ำหนัก"] || ""} ignoreId={editing.weight_id || ""} />
             )}
