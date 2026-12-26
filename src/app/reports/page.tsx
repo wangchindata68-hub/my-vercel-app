@@ -3,7 +3,7 @@
 // หน้าส่งออกรายงาน: เลือกรายงาน → กรองช่วงวันที่ / คำค้น / สถานะ → ดาวน์โหลด CSV หรือพิมพ์ / บันทึกเป็น PDF
 // ข้อมูลมาจาก /api/core ("module" + "list") จึงใช้สิทธิ์เดียวกับหน้าตารางโมดูล (สมาชิกเห็นเฉพาะโคตัวเอง ไม่เห็นต้นทุน)
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   core, getMe, isoToThai, parseThaiDate, todayIso,
   type ListResult, type Me, type ModuleInfo,
@@ -79,7 +79,10 @@ function money(n: number) {
 function ReportsPage() {
   const search = useSearchParams();
   const [me, setMe] = useState<Me | null>(null);
-  const [chosen, setKey] = useState(search.get("module") || "");
+  // รายงานที่เลือกอยู่ใน URL (?module=) เพื่อให้ลิงก์จากเมนูเปิดตรงรายงานเสมอ แม้ Next จะเก็บ state ของหน้านี้ไว้
+  const router = useRouter();
+  const chosen = search.get("module") || "";
+  const setKey = (k: string) => router.replace(`/reports?module=${encodeURIComponent(k)}`, { scroll: false });
   // ข้อมูลที่โหลดแล้ว ผูกกับรหัสรายงาน (รายงานที่เลือกยังไม่ตรง = กำลังโหลด)
   const [data, setData] = useState<{ key: string; info: ModuleInfo | null; list: ListResult | null; error: string } | null>(null);
   const [dateField, setDateField] = useState("");
