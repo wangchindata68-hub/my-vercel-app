@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -80,11 +80,16 @@ function ModulePage() {
   const onlyFields = me ? editableFields(me.role, key) : null;
   const canCreate = canWrite && !info?.noCreate && !(key === "master" && me?.role === "accountant");
 
-  // เปิดฟอร์มจากลิงก์ ?new=1&cattle_id=...
+  // เปิดฟอร์มจากลิงก์ ?new=1&cattle_id=... ครั้งเดียวต่อลิงก์ (ไม่เปิดซ้ำหลังบันทึกเสร็จ)
+  const openedLink = useRef("");
   useEffect(() => {
     if (!info || !canCreate || editing) return;
     if (search.get("new") === "1") {
       const cid = search.get("cattle_id");
+      const link = `${key}?${search.toString()}`;
+      if (openedLink.current === link) return;
+      if (cid && !cows.length) return; // รอรายชื่อโคก่อน จึงจะเลือกโคตามลิงก์ได้
+      openedLink.current = link;
       openNew(cid ? cows.find((c) => c.cattle_id === cid) || null : null);
     }
   }, [info, canCreate, cows]);
