@@ -29,6 +29,26 @@ const HINTS: Record<string, string> = {
   breed: "รายชื่อสายพันธุ์ที่ใช้ในฟอร์มทั้งหมด",
 };
 
+// ช่อง "ประเภท" ของการขาย: ชื่อในโค้ด Apps Script มีเว้นวรรคท้าย จึงไม่ได้รายการเลือกมาด้วย — กำหนดที่นี่
+// ใส่ชนิดโคได้ (ฝ่ายบัญชีใช้แยกชนิด) ระบบถือเป็น "ขายออก" (saleOutType_ ใน Core.gs)
+const SALE_TYPES = [
+  { value: "โคขุน", label: "โคขุน (ขายออก)" },
+  { value: "โคขุนเมีย", label: "โคขุนเมีย (ขายออก)" },
+  "ขายออก",
+  "ตาย",
+  "คัดทิ้ง",
+  "โอนออก",
+];
+
+function withSaleType(m: ModuleInfo): ModuleInfo {
+  if (m.key !== "sale") return m;
+  return {
+    ...m,
+    listColumns: m.listColumns.map((c) => c.trim()),
+    fields: m.fields.map((f) => (f.name.trim() === "ประเภท" ? { ...f, type: "select", required: true, options: SALE_TYPES } : f)),
+  };
+}
+
 function cellText(v: unknown): string {
   if (v === null || v === undefined) return "";
   return String(v);
@@ -62,7 +82,7 @@ function ModulePage() {
         core<ListResult>("list", { module: key, limit: key === "weight" ? 5000 : limit }),
       ]);
       setMe(u);
-      setInfo(m);
+      setInfo(withSaleType(m));
       setList(l);
       if (u && u.role !== "member" && m.fields.some((f) => f.name === "cattle_id") && key !== "master") {
         setCows(await core<CattleOption[]>("cattleOptions"));
