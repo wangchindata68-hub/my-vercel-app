@@ -21,7 +21,9 @@ export default function AppNav() {
 
   if (hidden || !me) return null;
   const groups = navFor(me.role);
-  const active = activeGroup(path);
+  const found = activeGroup(path);
+  // บทบาทที่ไม่มีหมวดนั้น (เช่น สมาชิกเปิดหน้ารายงานจาก "เพิ่มเติม")
+  const active = groups.some((g) => g.key === found) ? found : "more";
 
   return (
     <>

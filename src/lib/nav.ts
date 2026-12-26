@@ -56,7 +56,21 @@ export const NAV: NavGroup[] = [
       { title: "คลังน้ำเชื้อ / LN2", subtitle: "ถังสนาม / ระดับไนโตรเจน", href: "/semen", icon: "🧊", roles: STAFF, badgeKinds: ["ln2", "semen"] },
     ],
   },
-  { key: "report", label: "รายงาน", icon: "📊", href: "/dashboard", roles: STAFF, items: [], match: ["/dashboard"] },
+  {
+    key: "report",
+    label: "รายงาน",
+    icon: "📊",
+    roles: STAFF,
+    match: ["/hub/report", "/dashboard", "/reports"],
+    items: [
+      { title: "ภาพรวม / อัตราผสมติด", subtitle: "แดชบอร์ด · รอบผสม · คัดกรองฝูง", href: "/dashboard", icon: "📊", roles: STAFF },
+      { title: "รายงานทะเบียนโค", subtitle: "กรองประเภท / สถานะ · พิมพ์ PDF · Excel", href: "/reports?module=master", icon: "🐂", roles: STAFF },
+      { title: "รายงานการเกิด", subtitle: "ตามช่วงวันที่คลอด", href: "/reports?module=birth", icon: "🐮", roles: STAFF },
+      { title: "รายงานการผสมเทียม", subtitle: "ตามช่วงวันที่ผสม / ผลตรวจท้อง", href: "/reports?module=ai", icon: "🧬", roles: STAFF },
+      { title: "รายงานสุขภาพ / วัคซีน", subtitle: "ตามช่วงวันที่บันทึก", href: "/reports?module=health", icon: "🩺", roles: STAFF },
+      { title: "รายงานอื่นทั้งหมด", subtitle: "ขาย · ต้นทุน · น้ำหนัก · น้ำเชื้อ · อาหาร · เกษตรกร", href: "/reports", icon: "🖨️", roles: STAFF },
+    ],
+  },
   {
     key: "more",
     label: "เพิ่มเติม",

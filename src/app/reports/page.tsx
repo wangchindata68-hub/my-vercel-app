@@ -33,7 +33,11 @@ const REPORTS: { key: string; title: string }[] = [
 ];
 
 // ช่องสถานะที่ใช้กรองได้ (ถ้ามีในรายงานนั้น)
-const STATUS_FIELDS = ["สถานะ", "ประเภทโค", "ประเภทรายการ", "ผลตรวจท้อง", "ผลการตรวจ", "ผล QC"];
+const STATUS_FIELDS = ["สถานะ", "ประเภทโค", "ประเภท", "ประเภทการป่วย", "ประเภทรายการ", "ผลตรวจท้อง", "ผลการตรวจ", "ผล QC"];
+
+// ทะเบียนโค: ตัวเลือก "เฉพาะโคที่อยู่ในฝูง" (ตรงกับ OUT_STATUSES ใน Core.gs)
+const IN_HERD = "เฉพาะโคที่อยู่ในฝูง";
+const OUT_STATUSES = ["ขาย", "ขายออก", "จำหน่าย", "ตัดจำหน่าย", "ตาย", "คัดทิ้ง", "โอนออก", "สูญหาย"];
 
 function cellText(v: unknown): string {
   if (v === null || v === undefined) return "";
@@ -103,7 +107,8 @@ function ReportsPage() {
         if (!alive) return;
         setData({ key, info: m, list: l, error: "" });
         const dates = m.fields.filter((f) => f.type === "date").map((f) => f.name);
-        setDateField(dates[0] || "");
+        // วันที่หลักของรายงาน (ช่องที่อยู่ในตาราง) เช่น วันที่ผสมเทียม วันที่คลอด
+        setDateField(dates.find((d) => m.listColumns.some((c) => c.trim() === d)) || dates[0] || "");
         setStatusField(STATUS_FIELDS.find((s) => m.fields.some((f) => f.name === s)) || "");
         setStatus("");
         setPicked([]);
@@ -134,7 +139,7 @@ function ReportsPage() {
   const defaultCols = useMemo(() => {
     if (!info) return [];
     const first = list?.records[0];
-    return info.listColumns.filter((c) => !hidden.includes(c) && (!first || c in first || c === info.primaryKey));
+    return info.listColumns.map((c) => c.trim()).filter((c) => !hidden.includes(c) && (!first || c in first || c === info.primaryKey));
   }, [info, list, hidden]);
 
   const cols = picked.length ? picked : allCols ? fieldNames : defaultCols;
@@ -143,8 +148,9 @@ function ReportsPage() {
 
   const statusOptions = useMemo(() => {
     if (!list || !statusField) return [];
-    return Array.from(new Set(list.records.map((r) => cellText(r[statusField]).trim()).filter(Boolean))).sort();
-  }, [list, statusField]);
+    const vals = Array.from(new Set(list.records.map((r) => cellText(r[statusField]).trim()).filter(Boolean))).sort();
+    return key === "master" ? [IN_HERD, ...vals] : vals;
+  }, [list, statusField, key]);
 
   const rows = useMemo(() => {
     let recs = list?.records || [];
@@ -157,7 +163,8 @@ function ReportsPage() {
         return (!f || d >= f) && (!t || d <= t);
       });
     }
-    if (statusField && status) recs = recs.filter((r) => cellText(r[statusField]).trim() === status);
+    if (statusField && status === IN_HERD) recs = recs.filter((r) => cellText(r.cattle_id) && !OUT_STATUSES.includes(cellText(r[statusField]).trim()));
+    else if (statusField && status) recs = recs.filter((r) => cellText(r[statusField]).trim() === status);
     const s = q.trim().toLowerCase();
     if (s) recs = recs.filter((r) => Object.values(r).some((v) => cellText(v).toLowerCase().includes(s)));
     return recs;
