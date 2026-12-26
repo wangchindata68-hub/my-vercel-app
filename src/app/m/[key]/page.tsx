@@ -20,6 +20,7 @@ const HINTS: Record<string, string> = {
   health: "ป่วย / รักษา / วัคซีน — ระบบคำนวณวันพ้นระยะหยุดยาให้",
   weight: "ชั่งน้ำหนัก + BCS — คำนวณ ADG จากครั้งก่อนให้อัตโนมัติ",
   sale: "ขาย / ตาย / คัดทิ้ง / โอนออก — อัปเดตสถานะในทะเบียนโคให้",
+  buyback: "เลือกโคที่ขายให้สมาชิกไปแล้ว — โคกลับเข้าฝูงด้วยรหัสเดิม ประวัติการขายยังอยู่ครบ",
   cost: "ฝ่ายบัญชีบันทึกต้นทุนรายตัวเองทุกเดือน (ระบบไม่กระจายต้นทุนให้)",
   feed_ing: "วัตถุดิบ + คุณค่าทางอาหาร + ราคา ใช้ในเครื่องคำนวณสูตร TMR",
   feed_qc: "ตรวจความชื้น / สารพิษเชื้อรา — ระบบประเมินผ่าน/ไม่ผ่านให้",
@@ -48,6 +49,9 @@ function withSaleType(m: ModuleInfo): ModuleInfo {
     fields: m.fields.map((f) => (f.name.trim() === "ประเภท" ? { ...f, type: "select", required: true, options: SALE_TYPES } : f)),
   };
 }
+
+// ซื้อคืน: เลือกได้เฉพาะโคที่ขายแล้ว หรืออยู่กับสมาชิก (กติกาเต็มตรวจที่ Core.gs)
+const canBuyBack = (c: CattleOption) => ["ขาย", "ขายออก", "จำหน่าย", "ตัดจำหน่าย", "โอนออก"].includes(c.status) || (!!c.owner && c.owner !== "สหกรณ์" && c.status !== "ตาย");
 
 function cellText(v: unknown): string {
   if (v === null || v === undefined) return "";
@@ -258,7 +262,7 @@ function ModulePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {key !== "master" && info.fields.some((f) => f.name === "cattle_id") && (
                 <Field label={`โค${info.required.includes("cattle_id") ? " *" : ""}`} wide>
-                  <CowPicker cows={cows} value={cow} onChange={setCow} />
+                  <CowPicker cows={cows} value={cow} onChange={setCow} filter={key === "buyback" && isNew ? canBuyBack : undefined} />
                 </Field>
               )}
               {formFields.map((f) => (

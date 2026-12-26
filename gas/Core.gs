@@ -138,6 +138,12 @@ const MODULES = {
     listColumns: ['รหัสรายการ', 'cow_tag_no', 'ประเภท ', 'วันที่ขาย / ตัดจำหน่าย', 'ยอดขายรวม', 'กำไร / ขาดทุน'],
     required: ['cattle_id', 'cow_tag_no', 'ประเภท ', 'วันที่ขาย / ตัดจำหน่าย']
   },
+  // ซื้อโคที่ขายให้สมาชิกไปเลี้ยงกลับเข้าฝูง — ใช้ cattle_id เดิม ไม่เพิ่มโคใหม่
+  buyback: {
+    key: 'buyback', staffOnly: true, title: 'ซื้อคืนจากสมาชิก', icon: '🔁', sheetName: 'MEMBER_BUYBACK', primaryKey: 'buyback_id', prefix: 'BB-',
+    listColumns: ['buyback_id', 'cow_tag_no', 'วันที่ซื้อคืน', 'ซื้อคืนจาก', 'น้ำหนักซื้อคืน', 'ราคาซื้อคืน', 'อ้างอิงใบขาย'],
+    required: ['cattle_id', 'cow_tag_no', 'วันที่ซื้อคืน']
+  },
   // ---------------- โมดูลใหม่ ----------------
   repro_exam: {
     key: 'repro_exam', title: 'ตรวจระบบสืบพันธุ์', icon: '🔬', sheetName: 'REPRO_EXAM', primaryKey: 'exam_id', prefix: 'RX-', staffOnly: true,
@@ -265,6 +271,7 @@ const FIELD_TYPES = {
 
 // ฟิลด์ที่ระบบคำนวณเอง (แสดงแบบอ่านอย่างเดียวในฟอร์ม)
 const AUTO_READONLY = [
+  'อ้างอิงใบขาย',
   'ละลายถึงสอด (นาที)', 'ประเมินเทคนิคการละลาย', 'sync_program_id', 'วันพ้นระยะหยุดยา', 'วันหลังคลอด',
   'ใช้ไปแล้ว (หลอด)', 'คงเหลือ (หลอด)', 'เสีย/ทิ้ง (หลอด)', 'อยู่ถังสนาม (หลอด)', 'อัตราระเหย (ซม./วัน)', 'คาดว่าถึงขั้นต่ำ', 'สถานะถัง',
   'ผลประเมิน QC', 'เหตุผลประเมิน', 'consent_pdpa_at', 'ฉบับนโยบาย PDPA', 'ผู้รับความยินยอม',
@@ -291,6 +298,7 @@ const SHEETS = {
   FEED_QC: 'QC วัตถุดิบ',
   FARMER_REGISTRY: 'ทะเบียนเกษตรกร',
   MOU_BUYBACK: 'MOU รับซื้อลูกโค',
+  MEMBER_BUYBACK: 'บันทึกการซื้อคืน',
   CIRCULAR_POINTS: 'แต้มสะสมหมุนเวียน',
   NOTIFY_LOG: 'บันทึกการแจ้งเตือน',
   USER_CONFIG: 'ผู้ใช้งาน',
@@ -344,6 +352,7 @@ const COLUMN_LABELS = {
   formula_id: 'รหัสสูตรอาหาร',
   qc_id: 'รหัส QC',
   mou_id: 'รหัส MOU',
+  buyback_id: 'รหัสซื้อคืน',
   txn_id: 'รหัสรายการแต้ม',
   program_id: 'รหัสโปรแกรม',
   ing_id: 'รหัสวัตถุดิบ'
@@ -363,6 +372,7 @@ const SHEET_SCHEMAS = {
   'FEED_QC': { headers: ['qc_id', 'วันที่ตรวจ', 'วัตถุดิบ', 'ล็อต/ผู้จำหน่าย', 'ใช้กับกลุ่มโค', 'ความชื้น (%)', 'Aflatoxin (ppb)', 'Zearalenone (ppb)', 'วิธีตรวจ', 'ผลประเมิน QC', 'เหตุผลประเมิน', 'ผู้ตรวจ', 'หมายเหตุ', 'ผู้บันทึก', 'วันที่บันทึก'] },
   'FARMER_REGISTRY': { headers: ['farmer_id', 'ชื่อ-สกุล', 'ชื่อฟาร์ม', 'เบอร์โทร', 'ที่อยู่ฟาร์ม', 'ละติจูด', 'ลองจิจูด', 'LINE User ID', 'รับแจ้งเตือน LINE', 'consent_pdpa_at', 'ฉบับนโยบาย PDPA', 'ผู้รับความยินยอม', 'สถานะสมาชิก', 'หมายเหตุ', 'ผู้บันทึก', 'วันที่บันทึก'] },
   'MOU_BUYBACK': { headers: ['mou_id', 'วันที่รับซื้อ', 'farmer_id', 'ชื่อเกษตรกร', 'cattle_id', 'cow_tag_no', 'สายพันธุ์ตาม MOU', 'เกรดลูกโค', 'น้ำหนักหย่านม (กก.)', 'ราคาฐาน (บาท)', 'น้ำหนักส่วนเกิน (กก.)', 'อัตราส่วนเกิน (บาท/กก.)', 'ราคารับซื้อรวม (บาท)', 'สถานะรับซื้อ', 'หมายเหตุ', 'ผู้บันทึก', 'วันที่บันทึก'] },
+  'MEMBER_BUYBACK': { headers: ['buyback_id', 'cattle_id', 'cow_tag_no', 'วันที่ซื้อคืน', 'ซื้อคืนจาก', 'น้ำหนักซื้อคืน', 'ราคาต่อกิโลกรัม', 'ราคาซื้อคืน', 'สถานที่เลี้ยงหลังซื้อคืน', 'อ้างอิงใบขาย', 'หมายเหตุ', 'ผู้บันทึก', 'วันที่บันทึก'] },
   'CIRCULAR_POINTS': { headers: ['txn_id', 'วันที่ทำรายการ', 'farmer_id', 'ชื่อเกษตรกร', 'ประเภทรายการ', 'รายการ', 'ปริมาณ', 'หน่วย', 'อัตราแต้มต่อหน่วย', 'แต้ม', 'แต้มคงเหลือ', 'หมายเหตุ', 'ผู้บันทึก', 'วันที่บันทึก'] },
   'NOTIFY_LOG': { headers: ['เวลา', 'บทบาท', 'ผู้รับ', 'จำนวนรายการ', 'ข้อความ', 'ผล'] },
   'BREED_SETTINGS': { headers: ['breed_id', 'สายพันธุ์', 'ใช้งาน', 'หมายเหตุ'], seed: seedBreeds_ }
@@ -843,7 +853,7 @@ function getCattleOptions(clientToken) {
   const currentUser = getCurrentUser_(clientToken); let recs = getRecords_('master');
   if (currentUser.role === 'member' || currentUser.role === 'สมาชิก') recs = recs.filter(r => String(r['ชื่อฟาร์ม/สมาชิก'] || r['ชื่อฟาร์ม'] || '').trim() === currentUser.farm);
   return recs.map(function(r) {
-    return { cattle_id: r.cattle_id, cow_tag_no: r.cow_tag_no, microchip: r['รหัสไมโครชิป'] || '', type: clean_(r['ประเภทโค']), status: clean_(r['สถานะ']), sex: clean_(r['เพศ']), pen: clean_(r['สถานที่เลี้ยง']), breeding: isBreedingFemale_(r) };
+    return { cattle_id: r.cattle_id, cow_tag_no: r.cow_tag_no, microchip: r['รหัสไมโครชิป'] || '', type: clean_(r['ประเภทโค']), status: clean_(r['สถานะ']), sex: clean_(r['เพศ']), pen: clean_(r['สถานที่เลี้ยง']), owner: clean_(r['กลุ่มเจ้าของ']), breeding: isBreedingFemale_(r) };
   });
 }
 
@@ -952,7 +962,13 @@ function preSave_(key, record, user, existing) {
     record['วันพ้นระยะหยุดยา'] = days && days > 0 ? addDays_(base, days) : '';
   }
   if (key === 'birth' && !record['รหัสลูกโค']) record['รหัสลูกโค'] = generateId_('master');
+  if (key === 'buyback') preSaveBuyback_(record, existing);
   if (key === 'sale') {
+    // ขายซ้ำตัวเดิมได้ต่อเมื่อมีการซื้อคืนหลังการขายครั้งก่อน (กันบันทึกขายซ้ำ)
+    if (!existing && record.cattle_id) {
+      const prev = outstandingSale_(record.cattle_id);
+      if (prev) throw new Error('โคเบอร์ ' + record.cow_tag_no + ' (' + record.cattle_id + ') มีบันทึกขาย/ตัดจำหน่ายแล้ว ' + prev['รหัสรายการ'] + ' วันที่ ' + prev[SALE_DATE_] + ' — ถ้าซื้อคืนมาแล้ว ให้บันทึก "ซื้อคืนจากสมาชิก" ก่อนขายอีกครั้ง');
+    }
     const tot = (Number(record['น้ำหนักขาย']) || 0) * (Number(record['ราคาต่อกิโลกรัม']) || 0);
     if (tot > 0) record['ยอดขายรวม'] = tot;
     // ยังไม่มีต้นทุน → เว้นกำไร/ขาดทุนว่าง (ไม่นับยอดขายทั้งก้อนเป็นกำไร)
@@ -1041,9 +1057,65 @@ function preSave_(key, record, user, existing) {
   }
 }
 
+// ---------- ซื้อคืนจากสมาชิก ----------
+const SALE_DATE_ = 'วันที่ขาย / ตัดจำหน่าย';
+function latestBy_(key, cid, dateField) {
+  return safeRecords_(key).filter(r => r.cattle_id === cid && parseAnyDate_(r[dateField]))
+    .sort((a, b) => parseAnyDate_(b[dateField]) - parseAnyDate_(a[dateField]))[0] || null;
+}
+/** วันที่ d มีการซื้อคืนในวันนั้นหรือหลังจากนั้นแล้วหรือไม่ */
+function boughtBackSince_(cid, d) {
+  const b = latestBy_('buyback', cid, 'วันที่ซื้อคืน');
+  return !!(b && d && parseAnyDate_(b['วันที่ซื้อคืน']) >= d);
+}
+/** รายการขายล่าสุดที่ยังไม่ได้ซื้อคืน (null = ไม่มี) */
+function outstandingSale_(cid) {
+  const s = latestBy_('sale', cid, SALE_DATE_);
+  return s && !boughtBackSince_(cid, parseAnyDate_(s[SALE_DATE_])) ? s : null;
+}
+function preSaveBuyback_(r, existing) {
+  const d = parseAnyDate_(r['วันที่ซื้อคืน']);
+  if (!d) throw new Error('กรุณาระบุวันที่ซื้อคืน');
+  if (startOfDay_(d) > startOfDay_(new Date())) throw new Error('วันที่ซื้อคืนต้องไม่เกินวันนี้');
+  ['น้ำหนักซื้อคืน', 'ราคาต่อกิโลกรัม', 'ราคาซื้อคืน'].forEach(function(f) {
+    if (clean_(r[f]) !== '' && !(num_(r[f]) > 0)) throw new Error(f + ' ต้องเป็นตัวเลขมากกว่า 0');
+  });
+  const kg = num_(r['น้ำหนักซื้อคืน']), per = num_(r['ราคาต่อกิโลกรัม']);
+  // กรอกราคารวมเองได้ (ราคาตกลงเหมา) — เว้นว่างไว้ระบบคำนวณให้
+  if (clean_(r['ราคาซื้อคืน']) === '' && kg && per) r['ราคาซื้อคืน'] = Math.round(kg * per * 100) / 100;
+  if (existing) {
+    if (existing.cattle_id !== r.cattle_id) throw new Error('เปลี่ยนตัวโคในรายการซื้อคืนไม่ได้');
+    if (formatDate_(parseAnyDate_(existing['วันที่ซื้อคืน'])) !== formatDate_(d)) throw new Error('แก้วันที่ซื้อคืนไม่ได้ เพราะใช้เรียงลำดับการขายและซื้อคืน');
+    return;
+  }
+  const m = getRecords_('master').find(x => x.cattle_id === r.cattle_id);
+  if (!m) throw new Error('ไม่พบโครหัส ' + r.cattle_id + ' ในทะเบียน');
+  const st = clean_(m['สถานะ']), owner = clean_(m['กลุ่มเจ้าของ']);
+  const sold = ['ขาย', 'ขายออก', 'จำหน่าย', 'ตัดจำหน่าย', 'โอนออก'].indexOf(st) > -1;
+  const out = OUT_STATUSES.indexOf(st) > -1;
+  const withMember = !out && owner !== '' && owner !== 'สหกรณ์';
+  if (!sold && !withMember) throw new Error(out ? 'โคตัวนี้สถานะ "' + st + '" ซื้อคืนไม่ได้' : 'โคตัวนี้อยู่ในฝูงของสหกรณ์อยู่แล้ว ไม่ต้องบันทึกซื้อคืน');
+  const sale = latestBy_('sale', r.cattle_id, SALE_DATE_);
+  if (sale && startOfDay_(d) < startOfDay_(parseAnyDate_(sale[SALE_DATE_]))) throw new Error('วันที่ซื้อคืนต้องไม่ก่อนวันที่ขาย (' + sale[SALE_DATE_] + ')');
+  if (sale) r['อ้างอิงใบขาย'] = sale['รหัสรายการ'];
+  if (!clean_(r['ซื้อคืนจาก'])) r['ซื้อคืนจาก'] = clean_(sale && sale['ชื่อผู้ซื้อ']) || (withMember ? clean_(m['ชื่อฟาร์ม/สมาชิก']) : '');
+}
+/** โคกลับเข้าฝูงด้วยรหัสเดิม — ไม่แตะช่องต้นทุน (ฝ่ายบัญชีกรอกเอง) และไม่ลบประวัติการขาย */
+function applyBuyback_(r) {
+  const m = getRecords_('master').find(x => x.cattle_id === r.cattle_id) || {};
+  const ups = { 'กลุ่มเจ้าของ': 'สหกรณ์' };
+  // โคที่ยังมีสถานะในฝูง (สมาชิกฝากเลี้ยง) คงสถานะเดิม เช่น ตั้งท้อง
+  if (OUT_STATUSES.indexOf(clean_(m['สถานะ'])) > -1) ups['สถานะ'] = clean_(m['ประเภทโค']) === 'แม่พันธุ์' ? 'ท้องว่าง' : 'เข้าขุน';
+  const place = clean_(r['สถานที่เลี้ยงหลังซื้อคืน']);
+  if (place) { ups['สถานที่เลี้ยง'] = place; ups['ชื่อฟาร์ม/สมาชิก'] = place; }
+  if (num_(r['น้ำหนักซื้อคืน'])) ups['น้ำหนักล่าสุด'] = num_(r['น้ำหนักซื้อคืน']);
+  updateMaster_(r.cattle_id, ups);
+}
+
 function afterSave_(key, record, user, isNew) {
   try {
     const cid = record.cattle_id;
+    if (key === 'buyback' && isNew) applyBuyback_(record);
     if (key === 'semen' || key === 'ai' || key === 'semen_tx') recomputeSemenUsage_();
     if (key === 'mou' && record['สถานะรับซื้อ'] === 'รับซื้อแล้ว' && cid) {
       updateMaster_(cid, { 'กลุ่มเจ้าของ': 'สหกรณ์', 'ราคาซื้อเข้า': record['ราคารับซื้อรวม (บาท)'], 'แหล่งที่มา': 'รับซื้อคืนตาม MOU (' + record.mou_id + ')', 'วันที่ซื้อเข้า': record['วันที่รับซื้อ'] });
@@ -1406,6 +1478,11 @@ function getCattleProfile(cid, clientToken) {
   const birthRows = getRecords_('birth').filter(r => r.cattle_id === String(cid)).sort(byDate('วันที่คลอด'));
   const examRows = safeRecords_('repro_exam').filter(r => r.cattle_id === String(cid)).sort(byDate('วันที่ตรวจ'));
   const costRows = getRecords_('cost').filter(r => r.cattle_id === String(cid));
+  const tradeRows = getRecords_('sale').filter(r => r.cattle_id === String(cid)).map(r => ({
+    'รายการ': clean_(r['ประเภท '] || r['ประเภท']) || 'ขายออก', 'วันที่': r[SALE_DATE_], 'คู่ค้า': r['ชื่อผู้ซื้อ'], 'น้ำหนัก': r['น้ำหนักขาย'], 'จำนวนเงิน': r['ยอดขายรวม'], 'เลขที่': r['รหัสรายการ'], o: 0
+  })).concat(safeRecords_('buyback').filter(r => r.cattle_id === String(cid)).map(r => ({
+    'รายการ': 'ซื้อคืน', 'วันที่': r['วันที่ซื้อคืน'], 'คู่ค้า': r['ซื้อคืนจาก'], 'น้ำหนัก': r['น้ำหนักซื้อคืน'], 'จำนวนเงิน': r['ราคาซื้อคืน'], 'เลขที่': r.buyback_id, o: 1
+  }))).sort((a, b) => byDate('วันที่')(a, b) || b.o - a.o);
   let pregAge = '';
   if (m['สถานะ'] === 'ตั้งท้อง' && aiRows.length > 0) {
     const ad = parseAnyDate_(aiRows[0]['วันที่ผสมเทียม']);
@@ -1414,7 +1491,7 @@ function getCattleProfile(cid, clientToken) {
   m['อายุครรภ์'] = pregAge;
   return {
     found: true, master: m, latestAi: aiRows[0] || {}, latestHealth: healthRows[0] || {}, latestWeight: weightRows[0] || {}, latestBirthAsMother: birthRows[0] || {},
-    latestExam: examRows[0] || {}, aiHistory: aiRows, healthHistory: healthRows, weightHistory: weightRows, birthHistory: birthRows, examHistory: examRows,
+    latestExam: examRows[0] || {}, aiHistory: aiRows, healthHistory: healthRows, weightHistory: weightRows, birthHistory: birthRows, examHistory: examRows, tradeHistory: tradeRows,
     costTotal: sum_(costRows, 'จำนวนเงิน'), withdrawal: getWithdrawalStatus_(cid, healthRows)
   };
 }
@@ -2603,7 +2680,7 @@ function auditData() {
   sheetRows('sale').forEach(function(s) {
     if (s.cattle_id) sold[s.cattle_id] = true; else add('🟡 กลาง', 'บันทึกการตัดจำหน่าย', s._row, clean_(s.cow_tag_no), 'ไม่มี cattle_id', 'ระบุโคที่ขาย');
     if (clean_(s['วันที่ขาย / ตัดจำหน่าย']) && !parseAnyDate_(s['วันที่ขาย / ตัดจำหน่าย'])) add('🟡 กลาง', 'บันทึกการตัดจำหน่าย', s._row, s['รหัสรายการ'] || s.cattle_id, 'วันที่ขายเป็นข้อความ "' + s['วันที่ขาย / ตัดจำหน่าย'] + '"', 'กรอกวันที่ขายจริง แล้วเปลี่ยนสถานะโคเป็นขายออก');
-    if (s.cattle_id && byId[s.cattle_id] && OUT_STATUSES.indexOf(clean_(byId[s.cattle_id]['สถานะ'])) === -1) add('🟡 กลาง', 'CATTLE_MASTER', byId[s.cattle_id]._row, s.cattle_id, 'มีบันทึกการขายแต่สถานะยัง "' + byId[s.cattle_id]['สถานะ'] + '" — ยังถูกนับในฝูง/ถูกแจ้งเตือน', 'เปลี่ยนสถานะเป็น "ขายออก" เมื่อส่งมอบจริง');
+    if (s.cattle_id && byId[s.cattle_id] && !boughtBackSince_(s.cattle_id, parseAnyDate_(s[SALE_DATE_])) && OUT_STATUSES.indexOf(clean_(byId[s.cattle_id]['สถานะ'])) === -1) add('🟡 กลาง', 'CATTLE_MASTER', byId[s.cattle_id]._row, s.cattle_id, 'มีบันทึกการขายแต่สถานะยัง "' + byId[s.cattle_id]['สถานะ'] + '" — ยังถูกนับในฝูง/ถูกแจ้งเตือน', 'เปลี่ยนสถานะเป็น "ขายออก" เมื่อส่งมอบจริง');
   });
   M.forEach(m => { if (m.cattle_id && clean_(m['สถานะ']) === 'ขายออก' && !sold[m.cattle_id]) add('🟢 ต่ำ', 'CATTLE_MASTER', m._row, m.cattle_id, 'สถานะขายออกแต่ไม่มีบันทึกการขาย', 'เพิ่มบันทึกการขาย (กำไร/ขาดทุนจะได้ครบ)'); });
   // ต้นทุน

@@ -20,6 +20,7 @@ const REPORTS: { key: string; title: string }[] = [
   { key: "health", title: "🩺 สุขภาพ / วัคซีน" },
   { key: "weight", title: "⚖️ น้ำหนัก / BCS" },
   { key: "sale", title: "🧾 ขาย / ตัดจำหน่าย" },
+  { key: "buyback", title: "🔁 ซื้อคืนจากสมาชิก" },
   { key: "cost", title: "💰 ต้นทุนรายตัว" },
   { key: "semen", title: "🧊 คลังน้ำเชื้อ" },
   { key: "semen_tx", title: "🧳 เบิก/คืนน้ำเชื้อ" },

@@ -19,11 +19,12 @@ interface Profile {
   weightHistory: Row[];
   birthHistory: Row[];
   examHistory: Row[];
+  tradeHistory?: Row[];
   costTotal?: number;
   withdrawal: { clear: boolean; until: string; drug: string; daysLeft: number };
 }
 
-type Tab = "info" | "ai" | "exam" | "health" | "weight" | "birth";
+type Tab = "info" | "ai" | "exam" | "health" | "weight" | "birth" | "trade";
 
 const HISTORY: Record<Exclude<Tab, "info">, { key: keyof Profile; cols: string[]; empty: string }> = {
   ai: { key: "aiHistory", cols: ["วันที่ผสมเทียม", "ผู้ผสมเทียม", "รหัสล็อตน้ำเชื้อ", "รหัสน้ำเชื้อพ่อพันธุ์", "ผลตรวจท้อง", "อายุครรภ์"], empty: "ยังไม่มีประวัติผสมเทียม" },
@@ -31,6 +32,7 @@ const HISTORY: Record<Exclude<Tab, "info">, { key: keyof Profile; cols: string[]
   health: { key: "healthHistory", cols: ["วันที่บันทึก", "ประเภทการป่วย", "อาการ", "ชื่อยา / วัคซีน", "ระยะหยุดยา (วัน)", "วันพ้นระยะหยุดยา"], empty: "ยังไม่มีประวัติสุขภาพ" },
   weight: { key: "weightHistory", cols: ["วันที่ชั่ง", "น้ำหนัก", "น้ำหนักเพิ่ม", "จำนวนวันจากการชั่งครั้งก่อน", "น้ำหนักเพิ่มเฉลี่ยต่อวัน", "บอดี้สกอร์"], empty: "ยังไม่มีประวัติชั่งน้ำหนัก" },
   birth: { key: "birthHistory", cols: ["วันที่คลอด", "เบอร์หูลูกโค", "รหัสลูกโค", "เพศลูกโค", "น้ำหนักแรกเกิด", "สภาพแรกเกิด"], empty: "ยังไม่มีประวัติการคลอด" },
+  trade: { key: "tradeHistory", cols: ["วันที่", "รายการ", "คู่ค้า", "น้ำหนัก", "จำนวนเงิน", "เลขที่"], empty: "ยังไม่มีประวัติขายหรือซื้อคืน" },
 };
 
 const INFO_SKIP = ["cattle_id", "cow_tag_no"];
@@ -104,7 +106,8 @@ function CowProfile() {
     { label: "🐮 แจ้งเกิด", href: `/birth`, mod: "birth" },
     { label: "💰 ต้นทุน", href: `/m/cost?new=1&${q}`, mod: "cost" },
     { label: "🧾 ขาย/ตัดจำหน่าย", href: `/m/sale?new=1&${q}`, mod: "sale" },
-  ].filter((a) => canWriteModule(role, a.mod));
+    { label: "🔁 ซื้อคืน", href: `/m/buyback?new=1&${q}`, mod: "buyback" },
+  ].filter((a) => canWriteModule(role, a.mod) && (a.mod !== "buyback" || m["สถานะ"] === "ขายออก" || m["กลุ่มเจ้าของ"] === "สมาชิก"));
 
   return (
     <div className="space-y-4">
@@ -153,6 +156,7 @@ function CowProfile() {
           { key: "health", label: `สุขภาพ (${p.healthHistory.length})` },
           { key: "weight", label: `น้ำหนัก (${p.weightHistory.length})` },
           { key: "birth", label: `คลอด (${p.birthHistory.length})` },
+          ...(p.tradeHistory ? [{ key: "trade" as const, label: `ขาย/ซื้อคืน (${p.tradeHistory.length})` }] : []),
         ]}
       />
 

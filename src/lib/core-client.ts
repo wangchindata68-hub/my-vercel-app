@@ -112,6 +112,7 @@ export interface CattleOption {
   status: string;
   sex: string;
   pen: string;
+  owner?: string;
   breeding: boolean;
 }
 

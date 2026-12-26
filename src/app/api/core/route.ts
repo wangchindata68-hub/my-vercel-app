@@ -47,6 +47,7 @@ function filterForMember(user: SessionUser, fn: string, json: Record<string, unk
     if (!farm || owner !== farm) return { ok: false, error: "ไม่พบโคตัวนี้ในฟาร์มของคุณ", _status: 403 };
     stripCost(m);
     delete data.costTotal;
+    delete data.tradeHistory;
   }
   return json;
 }

@@ -88,6 +88,52 @@ test("ขาย: ต้นทุนยังว่าง → กำไร/ขา
   assert.equal(row["กำไร / ขาดทุน"], "-5,000.00"); // หน้ารายงานรวมยอดติดลบได้
 });
 
+test("ซื้อคืนจากสมาชิก: กลับเข้าฝูงรหัสเดิม เก็บประวัติครบ และขายซ้ำได้หลังซื้อคืนเท่านั้น", async () => {
+  const [c] = await sql`select cattle_id, cow_tag_no from cattle.cattle where status = 'เข้าขุน' and sex = 'เพศผู้' order by cattle_id desc limit 1`;
+  const n = async () => (await sql`select count(*)::int n from cattle.cattle`)[0].n;
+  const before = await n();
+  const sale = { ...c, "ประเภท": "โคขุน", "ชื่อผู้ซื้อ": "กัลยาณี", "น้ำหนักขาย": "200", "ราคาต่อกิโลกรัม": "110" };
+  const bb = { ...c, "วันที่ซื้อคืน": "20/12/2569", "น้ำหนักซื้อคืน": "350", "ราคาต่อกิโลกรัม": "100", "สถานที่เลี้ยงหลังซื้อคืน": "ศูนย์วังกวาง" };
+  assert.match(String((await save("buyback", bb)).error), /อยู่ในฝูงของสหกรณ์อยู่แล้ว/);
+  const s1 = await save("sale", { ...sale, "วันที่ขาย / ตัดจำหน่าย": "10/12/2569" }, ACC);
+  assert.ok(s1.ok, s1.error);
+  assert.match(String((await save("sale", { ...sale, "วันที่ขาย / ตัดจำหน่าย": "15/12/2569" }, ACC)).error), /มีบันทึกขาย/);
+  assert.match(String((await save("buyback", { ...bb, "วันที่ซื้อคืน": "09/12/2569" })).error), /ไม่ก่อนวันที่ขาย/);
+  assert.match(String((await save("buyback", { ...bb, "วันที่ซื้อคืน": "01/01/2580" })).error), /ไม่เกินวันนี้/);
+  const cost = (await cow(c.cattle_id)).accumulated_cost;
+  const b = await save("buyback", bb, VET);
+  assert.ok(b.ok, b.error);
+  const [row] = await sql`select * from cattle.member_buybacks where buyback_id = ${b.id!}`;
+  assert.deepEqual([Number(row.total_price), row.seller_name, row.disposal_id], [35000, "กัลยาณี", s1.id]);
+  let k = await cow(c.cattle_id);
+  assert.deepEqual([k.status, k.owner_group, k.location, Number(k.latest_weight_kg), k.accumulated_cost], ["เข้าขุน", "สหกรณ์", "ศูนย์วังกวาง", 350, cost]);
+  // แก้ใบขายเก่า โคต้องไม่กลับไปเป็นขายออก · แก้ราคาซื้อคืนได้
+  assert.ok((await save("sale", { "รหัสรายการ": s1.id, "สถานะการชำระเงิน": "ชำระแล้ว" }, ACC)).ok);
+  assert.equal((await cow(c.cattle_id)).status, "เข้าขุน");
+  assert.ok((await save("buyback", { buyback_id: b.id, "ราคาซื้อคืน": "34,000" }, ACC)).ok);
+  assert.match(String((await save("buyback", bb)).error), /อยู่ในฝูงของสหกรณ์อยู่แล้ว/);
+  const s2 = await save("sale", { ...sale, "ชื่อผู้ซื้อ": "น.เนื้อ", "วันที่ขาย / ตัดจำหน่าย": "25/12/2569" }, ACC);
+  assert.ok(s2.ok, s2.error);
+  k = await cow(c.cattle_id);
+  assert.equal(k.status, "ขายออก");
+  assert.equal(await n(), before);
+  const p = (await call("profile", { id: c.cattle_id })).data as { tradeHistory: Record<string, string>[] };
+  assert.deepEqual(p.tradeHistory.map((x) => x["รายการ"]), ["โคขุน", "ซื้อคืน", "โคขุน"]);
+  const l = (await call("list", { module: "buyback", limit: 5 })).data as { records: Record<string, string>[] };
+  assert.equal(l.records[0]["ราคาซื้อคืน"], "34,000.00");
+});
+
+test("ซื้อคืน: โคตายซื้อคืนไม่ได้ · โคที่อยู่กับสมาชิกซื้อคืนได้และคงสถานะเดิม", async () => {
+  const [d] = await sql`select cattle_id, cow_tag_no from cattle.cattle where status = 'ตาย' limit 1`;
+  assert.match(String((await save("buyback", { ...d, "วันที่ซื้อคืน": "20/12/2569" })).error), /ซื้อคืนไม่ได้/);
+  const [m] = await sql`update cattle.cattle set owner_group = 'สมาชิก', farm_name = 'กัลยาณี' where cattle_id = (select cattle_id from cattle.cattle where status = 'ตั้งท้อง' limit 1) returning cattle_id, cow_tag_no`;
+  const r = await save("buyback", { ...m, "วันที่ซื้อคืน": "20/12/2569" });
+  assert.ok(r.ok, r.error);
+  const k = await cow(m.cattle_id);
+  assert.deepEqual([k.status, k.owner_group], ["ตั้งท้อง", "สหกรณ์"]);
+  assert.equal((await sql`select seller_name from cattle.member_buybacks where buyback_id = ${r.id!}`)[0].seller_name, "กัลยาณี");
+});
+
 test("ระยะหยุดยา: ขายไม่ได้ และไม่มีข้อมูลถูกบันทึกค้าง", async () => {
   const [c] = await sql`select cattle_id, cow_tag_no from cattle.cattle where status = 'เข้าขุน' and sex = 'เพศผู้' limit 1`;
   assert.ok((await save("health", { ...c, "วันที่บันทึก": "26/12/2569", "ประเภทการป่วย": "ป่วย", "ชื่อยา / วัคซีน": "ยาทดสอบ", "ระยะหยุดยา (วัน)": 30, "วันที่ให้ยาครั้งสุดท้าย": "26/12/2569" }, VET)).ok);

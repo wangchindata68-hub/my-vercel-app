@@ -11,9 +11,9 @@
  */
 
 // โมดูลที่หน้าเว็บ Vercel อ่าน/บันทึกได้ผ่านสะพานนี้ (Vercel ตรวจสิทธิ์รายบทบาทอีกชั้น)
-const BRIDGE_LIST_MODULES = ['master', 'ai', 'health', 'birth', 'weight', 'cost', 'sale', 'repro_exam', 'sync', 'semen', 'ln2', 'semen_tx',
+const BRIDGE_LIST_MODULES = ['master', 'ai', 'health', 'birth', 'weight', 'cost', 'sale', 'buyback', 'repro_exam', 'sync', 'semen', 'ln2', 'semen_tx',
   'tmr', 'feed_ing', 'feed_qc', 'farmer', 'mou', 'points', 'breed'];
-const BRIDGE_SAVE_MODULES = ['master', 'ai', 'health', 'birth', 'weight', 'cost', 'sale', 'repro_exam', 'semen', 'ln2', 'semen_tx',
+const BRIDGE_SAVE_MODULES = ['master', 'ai', 'health', 'birth', 'weight', 'cost', 'sale', 'buyback', 'repro_exam', 'semen', 'ln2', 'semen_tx',
   'feed_ing', 'feed_qc', 'farmer', 'mou', 'points', 'breed'];
 // ช่องต้นทุนในทะเบียนโค: ฝ่ายบัญชีกรอกเอง (กติกาสหกรณ์) — สัตวบาลแก้ไม่ได้, บัญชีแก้ได้เฉพาะช่องเหล่านี้
 const BRIDGE_COST_FIELDS = ['ต้นทุนรวม', 'ต้นทุนสะสม', 'ราคาซื้อเข้า'];
@@ -220,7 +220,8 @@ function bridgeSave_(key, incoming, token, role) {
   // หลังบันทึก: เชื่อมข้อมูลกลับทะเบียนโค
   try {
     if (key === 'birth' && saved.cattle_id) reclassifyOne_(saved.cattle_id);
-    if (key === 'sale' && saved.cattle_id) {
+    // แก้ใบขายเก่าของโคที่ซื้อคืนมาแล้ว ต้องไม่ทำให้โคกลับไปเป็นขายออก
+    if (key === 'sale' && saved.cattle_id && !boughtBackSince_(saved.cattle_id, parseAnyDate_(saved[SALE_DATE_]))) {
       const typed = clean_(saved['ประเภท '] || saved['ประเภท']);
       const cow = getRecords_('master').find(function (x) { return x.cattle_id === saved.cattle_id; });
       const isOut = !!cow && OUT_STATUSES.indexOf(clean_(cow['สถานะ'])) > -1;

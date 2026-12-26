@@ -99,6 +99,11 @@ export const SHEETS: SheetDef[] = [
     c("น้ำหนักขาย", "sale_weight_kg", "num"), c("ราคาต่อกิโลกรัม", "price_per_kg", "num"), c("ยอดขายรวม", "sale_total", "money"), c("ต้นทุนสะสม", "accumulated_cost", "money"),
     c("กำไร / ขาดทุน", "profit_loss", "money"), c("สาเหตุการตัดจำหน่าย", "reason"), c("สถานะการชำระเงิน", "payment_status"), ...rec,
   ] },
+  { sheet: "บันทึกการซื้อคืน", table: "member_buybacks", pk: "buyback_id", cols: [
+    c("buyback_id", "buyback_id"), c("cattle_id", "cattle_id"), tag, c("วันที่ซื้อคืน", "buyback_date", "date"), c("ซื้อคืนจาก", "seller_name"),
+    c("น้ำหนักซื้อคืน", "weight_kg", "num"), c("ราคาต่อกิโลกรัม", "price_per_kg", "num"), c("ราคาซื้อคืน", "total_price", "money"),
+    c("สถานที่เลี้ยงหลังซื้อคืน", "location_after"), c("อ้างอิงใบขาย", "disposal_id"), c("หมายเหตุ", "note"), ...rec,
+  ] },
   { sheet: "วัตถุดิบอาหาร", table: "feed_ingredients", pk: "ing_id", cols: [
     c("ing_id", "ing_id"), c("ชื่อวัตถุดิบ", "name"), c("ประเภทวัตถุดิบ", "ingredient_type"), c("วัตถุแห้ง DM (%)", "dm_pct", "num"), c("โปรตีน CP (%DM)", "cp_pct_dm", "num"),
     c("TDN (%DM)", "tdn_pct_dm", "num"), c("ราคาต่อกก. (บาท)", "price_per_kg", "num"), c("วัตถุดิบท้องถิ่น", "is_local", "yes_no"), c("ใช้ได้สูงสุด (%)", "max_pct", "num"), c("หมายเหตุ", "note"), ...rec,

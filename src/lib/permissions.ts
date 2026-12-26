@@ -2,18 +2,18 @@
 import type { UserRole } from "./auth";
 
 export type ModuleKey =
-  | "master" | "ai" | "health" | "birth" | "weight" | "cost" | "sale" | "repro_exam" | "sync"
+  | "master" | "ai" | "health" | "birth" | "weight" | "cost" | "sale" | "buyback" | "repro_exam" | "sync"
   | "semen" | "ln2" | "semen_tx" | "tmr" | "feed_ing" | "feed_qc" | "farmer" | "mou" | "points" | "breed";
 
 export const STAFF_ROLES: UserRole[] = ["admin", "vet", "manager", "accountant"];
 
 /** โมดูลที่ "บันทึก/แก้ไข" ได้ (นอกเหนือจากนี้ดูอย่างเดียว) */
 const WRITE: Record<UserRole, ModuleKey[]> = {
-  admin: ["master", "ai", "health", "birth", "weight", "cost", "sale", "repro_exam", "semen", "ln2", "semen_tx",
+  admin: ["master", "ai", "health", "birth", "weight", "cost", "sale", "buyback", "repro_exam", "semen", "ln2", "semen_tx",
     "feed_ing", "feed_qc", "farmer", "mou", "points", "breed"],
-  vet: ["master", "ai", "health", "birth", "weight", "sale", "repro_exam", "semen", "ln2", "semen_tx",
+  vet: ["master", "ai", "health", "birth", "weight", "sale", "buyback", "repro_exam", "semen", "ln2", "semen_tx",
     "feed_ing", "feed_qc", "farmer", "mou", "points"],
-  accountant: ["cost", "sale", "master"], // master: เฉพาะช่องต้นทุน (Apps Script บังคับอีกชั้น)
+  accountant: ["cost", "sale", "buyback", "master"], // master: เฉพาะช่องต้นทุน (Apps Script บังคับอีกชั้น)
   manager: [],
   member: [],
 };
