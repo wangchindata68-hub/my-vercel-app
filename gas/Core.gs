@@ -955,7 +955,8 @@ function preSave_(key, record, user, existing) {
   if (key === 'sale') {
     const tot = (Number(record['น้ำหนักขาย']) || 0) * (Number(record['ราคาต่อกิโลกรัม']) || 0);
     if (tot > 0) record['ยอดขายรวม'] = tot;
-    record['กำไร / ขาดทุน'] = (Number(record['ยอดขายรวม']) || 0) - (Number(record['ต้นทุนสะสม']) || 0);
+    // ยังไม่มีต้นทุน → เว้นกำไร/ขาดทุนว่าง (ไม่นับยอดขายทั้งก้อนเป็นกำไร)
+    record['กำไร / ขาดทุน'] = num_(record['ต้นทุนสะสม']) === null ? '' : (num_(record['ยอดขายรวม']) || 0) - num_(record['ต้นทุนสะสม']);
     const saleType = saleOutType_(record); // ใส่ชนิดโคก็ยังต้องตรวจระยะหยุดยา
     if (CONFIG.withdrawalBlockTypes.indexOf(saleType) > -1 && record.cattle_id) {
       const saleDate = parseAnyDate_(record['วันที่ขาย / ตัดจำหน่าย']) || startOfDay_(new Date());

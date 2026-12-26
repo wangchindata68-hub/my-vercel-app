@@ -210,7 +210,7 @@ function bridgeSave_(key, incoming, token, role) {
 
   if (key === 'sale' && rec.cattle_id && !String(rec['ต้นทุนสะสม'] || '').trim()) {
     const m = getRecords_('master').find(function (x) { return x.cattle_id === rec.cattle_id; });
-    if (m) rec['ต้นทุนสะสม'] = num_(m['ต้นทุนสะสม']) || 0;
+    if (m && num_(m['ต้นทุนสะสม']) !== null) rec['ต้นทุนสะสม'] = num_(m['ต้นทุนสะสม']); // บัญชียังไม่กรอกต้นทุน → เว้นว่างไว้
   }
   if (key === 'weight') bridgeWeightCalc_(rec);
 

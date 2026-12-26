@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, type SessionUser } from "@/lib/auth";
+import { BackendError, callCore } from "@/server/backend";
 import { canReadModule, canWriteModule, COST_FIELDS, isStaff } from "@/lib/permissions";
 
 // คำสั่งอ่านอย่างเดียวของเจ้าหน้าที่ (ผู้จัดการ/ฝ่ายบัญชีดูได้)
@@ -67,29 +68,8 @@ export async function POST(request: NextRequest) {
   const denied = check(user, fn, args);
   if (denied) return NextResponse.json({ ok: false, error: denied }, { status: 403 });
 
-  const gasUrl = process.env.GAS_API_URL;
-  const gasKey = process.env.GAS_API_KEY;
-  if (!gasUrl || !gasKey) {
-    return NextResponse.json({ ok: false, error: "ยังไม่ได้ตั้งค่า GAS_API_URL หรือ GAS_API_KEY" }, { status: 500 });
-  }
-
   try {
-    const res = await fetch(gasUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: gasKey, action: "core", fn, args, email: user.email }),
-      cache: "no-store",
-    });
-    const text = await res.text();
-    let json: Record<string, unknown>;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      return NextResponse.json(
-        { ok: false, error: "Apps Script ตอบกลับไม่ใช่ JSON — ตรวจว่าเพิ่ม Core.gs / Bridge.gs และ Deploy เวอร์ชันใหม่แล้ว" },
-        { status: 502 }
-      );
-    }
+    const json = await callCore(fn, args, user.email);
     if (user.role === "member" && json.ok) {
       const out = filterForMember(user, fn, json) as Record<string, unknown>;
       const status = (out._status as number) || 200;
@@ -97,7 +77,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(out, { status });
     }
     return NextResponse.json(json);
-  } catch {
-    return NextResponse.json({ ok: false, error: "เชื่อมต่อ Apps Script ไม่สำเร็จ" }, { status: 502 });
+  } catch (e) {
+    const known = e instanceof BackendError;
+    return NextResponse.json({ ok: false, error: known ? e.message : "เกิดข้อผิดพลาดในการเชื่อมต่อ" }, { status: known ? e.status : 502 });
   }
 }
