@@ -13,9 +13,11 @@ export default function HomeToday({ role }: { role: Role }) {
   const [alerts, setAlerts] = useState<AlertItem[] | null>(null);
   const [error, setError] = useState("");
   const staff = role !== "member";
+  const [newReq, setNewReq] = useState(0);
 
   useEffect(() => {
     if (!staff) return;
+    fetch("/api/requests?count=1").then((r) => r.json()).then((j) => setNewReq(j.count || 0)).catch(() => {});
     getAlerts()
       .then(setAlerts)
       .catch((e) => setError(e instanceof Error ? e.message : "โหลดงานไม่สำเร็จ"));
@@ -33,6 +35,14 @@ export default function HomeToday({ role }: { role: Role }) {
 
   return (
     <>
+      {newReq > 0 && (
+        <Link href="/requests" className="flex items-center gap-3 bg-amber-50 border border-amber-300 rounded-2xl px-4 py-3 hover:bg-amber-100">
+          <span className="text-2xl">📩</span>
+          <span className="flex-1 text-sm font-semibold text-amber-900">สมาชิกแจ้งเรื่องใหม่ {newReq} เรื่อง</span>
+          <span className="text-amber-700 text-lg">›</span>
+        </Link>
+      )}
+
       {staff && (
         <section className="space-y-2">
           <Link href="/tasks" className="grid grid-cols-3 gap-2">

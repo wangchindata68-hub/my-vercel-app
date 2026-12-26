@@ -136,6 +136,18 @@ function CowProfile() {
         )}
       </div>
 
+      {role === "member" && (
+        <div className="flex flex-wrap gap-2">
+          {[["ai", "🧬 ขอผสมเทียม"], ["birth", "🐮 แจ้งคลอด"], ["health", "🩺 แจ้งโคป่วย"]]
+            .filter(([k]) => k === "health" || m["เพศ"] !== "เพศผู้")
+            .map(([k, label]) => (
+              <Link key={k} href={`/requests?new=${k}&${q}`} className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-sm text-emerald-800">
+                {label}
+              </Link>
+            ))}
+        </div>
+      )}
+
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (

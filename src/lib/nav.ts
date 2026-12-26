@@ -34,9 +34,11 @@ export const NAV: NavGroup[] = [
     label: "โค",
     icon: "🐂",
     roles: ALL,
-    match: ["/hub/cattle", "/cattle", "/m/master", "/m/health", "/m/weight", "/m/sale", "/m/buyback"],
+    match: ["/hub/cattle", "/cattle", "/m/master", "/m/health", "/m/weight", "/m/sale", "/m/buyback", "/requests"],
     items: [
       { title: "ทะเบียนโค", subtitle: "ค้นหา RFID / ประวัติรายตัว", href: "/cattle", icon: "🐂", roles: ALL },
+      { title: "แจ้งเจ้าหน้าที่", subtitle: "ขอผสมเทียม · แจ้งคลอด · แจ้งโคป่วย", href: "/requests", icon: "📩", roles: ["member"] },
+      { title: "เรื่องแจ้งจากสมาชิก", subtitle: "ขอผสมเทียม · แจ้งคลอด · แจ้งโคป่วย", href: "/requests", icon: "📩", roles: STAFF },
       { title: "สุขภาพ / วัคซีน", subtitle: "รักษา · ระยะหยุดยา", href: "/m/health", icon: "🩺", roles: STAFF, badgeKinds: ["vaccine", "health"] },
       { title: "น้ำหนัก / BCS", subtitle: "ชั่ง · ADG อัตโนมัติ", href: "/m/weight", icon: "⚖️", roles: STAFF },
       { title: "ขาย / ตัดจำหน่าย", subtitle: "ขาย · ตาย · คัดทิ้ง · โอนออก", href: "/m/sale", icon: "🧾", roles: STAFF },
@@ -115,6 +117,10 @@ export const QUICK: Record<Role, NavItem[]> = {
     { title: "ภาพรวม", subtitle: "", href: "/dashboard", icon: "📊", roles: STAFF },
   ],
   member: [
+    { title: "ขอผสมเทียม", subtitle: "", href: "/requests?new=ai", icon: "🧬", roles: ["member"] },
+    { title: "แจ้งคลอด", subtitle: "", href: "/requests?new=birth", icon: "🐮", roles: ["member"] },
+    { title: "แจ้งโคป่วย", subtitle: "", href: "/requests?new=health", icon: "🩺", roles: ["member"] },
+    { title: "เรื่องที่แจ้งไว้", subtitle: "", href: "/requests", icon: "📩", roles: ["member"] },
     { title: "โคของฉัน", subtitle: "", href: "/cattle", icon: "🐂", roles: ["member"] },
     { title: "พิมพ์ QR ติดตัวโค", subtitle: "", href: "/cattle/qr", icon: "🔳", roles: ["member"] },
   ],
@@ -138,4 +144,14 @@ export function activeGroup(path: string): string {
 
 export function groupHref(g: NavGroup): string {
   return g.href || `/hub/${g.key}`;
+}
+
+/** หน้าที่จะพาไปหลังเข้าสู่ระบบ: กลับหน้าเดิมถ้าบทบาทนั้นมีสิทธิ์ ไม่เช่นนั้นไปหน้าแรก (รับเฉพาะเส้นทางในเว็บนี้) */
+export function nextAfterLogin(next: string | null, role: Role): string {
+  if (!next || !/^\/(?![/\\])[^\s\\]*$/.test(next)) return "/";
+  const path = next.split(/[?#]/)[0];
+  if (path === "/login") return "/";
+  if (path.startsWith("/hub/")) return navFor(role).some((g) => groupHref(g) === path) ? next : "/";
+  const items = NAV.flatMap((g) => g.items).filter((i) => i.href.split("?")[0] === path);
+  return items.length === 0 || items.some((i) => i.roles.includes(role)) ? next : "/";
 }

@@ -9,7 +9,7 @@ type Result = Record<string, unknown>;
 type Tx = postgres.TransactionSql;
 
 let client: postgres.Sql | null = null;
-function db() {
+export function db() {
   const url = process.env.CATTLE_DATABASE_URL;
   if (!url) throw new Error("ยังไม่ได้ตั้งค่า CATTLE_DATABASE_URL");
   // prepare: false จำเป็นสำหรับ Transaction pooler ของ Supabase
@@ -78,7 +78,7 @@ async function saveCache(tx: Tx, gas: Gas) {
 }
 
 /** ส่ง LINE หลังบันทึกสำเร็จ คืนจำนวนที่ส่งไม่ผ่าน */
-async function deliver(outbox: LineMessage[]): Promise<number> {
+export async function deliver(outbox: LineMessage[]): Promise<number> {
   let failed = 0;
   for (const m of outbox) {
     let why = "";
@@ -93,7 +93,7 @@ async function deliver(outbox: LineMessage[]): Promise<number> {
   return failed;
 }
 
-function friendly(e: unknown): string {
+export function friendly(e: unknown): string {
   const err = e as { code?: string; message?: string };
   if (err.code === "23503") return "รหัสที่อ้างถึง (เช่น รหัสโค) ไม่มีในทะเบียน กรุณาตรวจสอบก่อนบันทึก";
   if (err.code === "23505") return "รหัสรายการนี้มีอยู่แล้ว กรุณาลองบันทึกอีกครั้ง";

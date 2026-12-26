@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { nextAfterLogin } from "@/lib/nav";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function LoginPage() {
         setError(json.error || "เข้าสู่ระบบไม่สำเร็จ");
         return;
       }
-      router.push("/");
+      router.push(nextAfterLogin(new URLSearchParams(window.location.search).get("next"), json.user.role));
       router.refresh();
     } catch {
       setError("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");

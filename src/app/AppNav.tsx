@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getMe, type Me } from "@/lib/core-client";
 import { activeGroup, groupHref, navFor } from "@/lib/nav";
 
@@ -11,13 +11,23 @@ const HIDDEN = ["/login", "/trace"];
 /** แถบเมนูหลัก: มือถือ = ด้านล่าง, จอใหญ่ = ด้านซ้าย */
 export default function AppNav() {
   const path = usePathname() || "/";
+  const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const hidden = HIDDEN.some((h) => path === h || path.startsWith(h + "/"));
 
   useEffect(() => {
     if (hidden) return;
-    getMe().then(setMe);
-  }, [hidden, path]);
+    let live = true;
+    getMe().then((u) => {
+      if (!live) return;
+      setMe(u);
+      // ยังไม่เข้าสู่ระบบ: พาไปหน้า login แทนที่จะค้างที่ข้อความแจ้งเตือน (ตอนไม่มีสัญญาณให้อยู่หน้าเดิม)
+      if (!u && navigator.onLine) router.replace("/login?next=" + encodeURIComponent(path + window.location.search));
+    });
+    return () => {
+      live = false;
+    };
+  }, [hidden, path, router]);
 
   if (hidden || !me) return null;
   const groups = navFor(me.role);
