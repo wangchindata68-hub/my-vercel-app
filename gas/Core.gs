@@ -883,6 +883,13 @@ function saveRecord(key, record, clientToken) {
   }
 }
 
+/** ประเภทการจำหน่ายจริง: ช่อง "ประเภท" ในชีตขายมักใส่ชนิดโค (โคขุน/โคขุนเมีย) หรือเว้นว่าง — ให้ถือเป็น "ขายออก" */
+const SALE_OUT_TYPES = ['ขายออก', 'ตาย', 'คัดทิ้ง', 'โอนออก'];
+function saleOutType_(record) {
+  const t = clean_(record['ประเภท '] || record['ประเภท']);
+  return SALE_OUT_TYPES.indexOf(t) > -1 ? t : 'ขายออก';
+}
+
 /** คำนวณ/ตรวจสอบก่อนบันทึก */
 function preSave_(key, record, user, existing) {
   if (key === 'master') {
@@ -949,7 +956,7 @@ function preSave_(key, record, user, existing) {
     const tot = (Number(record['น้ำหนักขาย']) || 0) * (Number(record['ราคาต่อกิโลกรัม']) || 0);
     if (tot > 0) record['ยอดขายรวม'] = tot;
     record['กำไร / ขาดทุน'] = (Number(record['ยอดขายรวม']) || 0) - (Number(record['ต้นทุนสะสม']) || 0);
-    const saleType = clean_(record['ประเภท '] || record['ประเภท']);
+    const saleType = saleOutType_(record); // ใส่ชนิดโคก็ยังต้องตรวจระยะหยุดยา
     if (CONFIG.withdrawalBlockTypes.indexOf(saleType) > -1 && record.cattle_id) {
       const saleDate = parseAnyDate_(record['วันที่ขาย / ตัดจำหน่าย']) || startOfDay_(new Date());
       const wd = getWithdrawalStatus_(record.cattle_id, null, saleDate);

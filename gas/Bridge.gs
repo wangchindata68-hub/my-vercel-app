@@ -221,8 +221,11 @@ function bridgeSave_(key, incoming, token, role) {
   try {
     if (key === 'birth' && saved.cattle_id) reclassifyOne_(saved.cattle_id);
     if (key === 'sale' && saved.cattle_id) {
-      const t = clean_(saved['ประเภท '] || saved['ประเภท']);
-      if (BRIDGE_OUT_TYPES.indexOf(t) > -1) updateMaster_(saved.cattle_id, { 'สถานะ': t });
+      const typed = clean_(saved['ประเภท '] || saved['ประเภท']);
+      const cow = getRecords_('master').find(function (x) { return x.cattle_id === saved.cattle_id; });
+      const isOut = !!cow && OUT_STATUSES.indexOf(clean_(cow['สถานะ'])) > -1;
+      // ระบุประเภทจำหน่ายชัดเจน → ใช้ตามนั้น / ใส่ชนิดโคหรือเว้นว่าง → ขายออก (ไม่ทับสถานะที่ออกจากฝูงแล้ว)
+      if (BRIDGE_OUT_TYPES.indexOf(typed) > -1 || !isOut) updateMaster_(saved.cattle_id, { 'สถานะ': saleOutType_(saved) });
     }
     if (key === 'weight' && saved.cattle_id) {
       const latest = getRecords_('weight').filter(function (w) { return w.cattle_id === saved.cattle_id; })
