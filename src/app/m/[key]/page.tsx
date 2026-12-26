@@ -8,6 +8,7 @@ import {
   type CattleOption, type FieldDef, type ListResult, type Me, type ModuleInfo, type Row,
 } from "@/lib/core-client";
 import { canWriteModule, editableFields } from "@/lib/permissions";
+import { WEIGHT_AUTO_FIELDS, WEIGHT_LIST_COLUMNS, weightPreview } from "@/lib/weight";
 import { Banner, Card, CowPicker, Empty, Field, Loading, PageHeader, btnGhost, btnPrimary, inputCls } from "../../components/ui";
 
 // ช่องที่ฝั่ง Apps Script จัดการเอง ไม่ต้องให้กรอก
@@ -57,7 +58,8 @@ function ModulePage() {
       const [u, m, l] = await Promise.all([
         getMe(),
         core<ModuleInfo>("module", { module: key }),
-        core<ListResult>("list", { module: key, limit }),
+        // น้ำหนัก: ต้องมีประวัติครบทุกตัว เพื่อหาน้ำหนักครั้งก่อน (รวมตอนไม่มีสัญญาณ)
+        core<ListResult>("list", { module: key, limit: key === "weight" ? 5000 : limit }),
       ]);
       setMe(u);
       setInfo(m);
@@ -90,7 +92,7 @@ function ModulePage() {
   const formFields = useMemo(() => {
     if (!info) return [];
     return info.fields.filter(
-      (f) => f.name !== info.primaryKey && !SYSTEM_FIELDS.includes(f.name) && f.type !== "file" && !(key !== "master" && COW_FIELDS.includes(f.name))
+      (f) => f.name !== info.primaryKey && !SYSTEM_FIELDS.includes(f.name) && f.type !== "file" && !(key === "weight" && WEIGHT_AUTO_FIELDS.includes(f.name)) && !(key !== "master" && COW_FIELDS.includes(f.name))
     );
   }, [info, key]);
 
@@ -208,7 +210,7 @@ function ModulePage() {
   }
   if (!info || !list) return <Loading />;
 
-  const cols = info.listColumns.filter((c) => list.records.length === 0 || c in list.records[0] || c === info.primaryKey);
+  const cols = (key === "weight" ? WEIGHT_LIST_COLUMNS : info.listColumns).filter((c) => list.records.length === 0 || c in list.records[0] || c === info.primaryKey);
   const isNew = editing && !editing[info.primaryKey];
 
   return (
@@ -240,6 +242,9 @@ function ModulePage() {
                 </Field>
               ))}
             </div>
+            {key === "weight" && (
+              <WeightSummary records={list.records} cow={cow} date={form["วันที่ชั่ง"] || ""} kg={form["น้ำหนัก"] || ""} ignoreId={editing.weight_id || ""} />
+            )}
             {key === "farmer" && isNew && (
               <label className="flex items-start gap-2 text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">
                 <input type="checkbox" className="mt-1" checked={pdpa} onChange={(e) => setPdpa(e.target.checked)} />
@@ -265,7 +270,7 @@ function ModulePage() {
         <div className="flex flex-wrap gap-2 items-center">
           <input className={`${inputCls} flex-1 min-w-48`} placeholder="ค้นหา เบอร์หู / รหัส / ข้อความ" value={q} onChange={(e) => setQ(e.target.value)} />
           <span className="text-xs text-slate-500">
-            แสดง {rows.length} จาก {list.total}
+            แสดง {Math.min(rows.length, limit)} จาก {list.total}
           </span>
         </div>
         {rows.length === 0 ? (
@@ -284,7 +289,7 @@ function ModulePage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.slice(0, limit).map((r) => (
                   <tr key={r[info.primaryKey] || JSON.stringify(r)} className="border-t border-slate-100 hover:bg-emerald-50/40">
                     {cols.map((c) => (
                       <td key={c} className="px-3 py-2 whitespace-nowrap">
@@ -315,12 +320,45 @@ function ModulePage() {
             </table>
           </div>
         )}
-        {list.total > list.records.length && (
+        {(list.total > list.records.length || rows.length > limit) && (
           <button type="button" className={btnGhost} onClick={() => setLimit((n) => n + 500)}>
             โหลดเพิ่ม
           </button>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** น้ำหนักครั้งก่อน · ส่วนต่าง · จำนวนวัน · ADG คำนวณให้ทันทีระหว่างกรอก */
+function WeightSummary({ records, cow, date, kg, ignoreId }: { records: Row[]; cow: CattleOption | null; date: string; kg: string; ignoreId: string }) {
+  if (!cow) return <p className="text-sm text-slate-500">เลือกโคแล้วระบบจะดึงน้ำหนักครั้งก่อนมาให้</p>;
+  const w = weightPreview(records, cow.cattle_id, date, kg, ignoreId);
+  const sign = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("th-TH");
+  const tone = w.gain !== null && w.gain < 0 ? "text-red-700" : "text-emerald-800";
+  const cells: [string, string, string][] = [
+    ["น้ำหนักครั้งก่อน", w.prev ? `${w.prev.kg.toLocaleString("th-TH")} กก.` : "-", "text-slate-800"],
+    ["วันที่ชั่งครั้งก่อน", w.prev ? `${w.prev.date} (${w.days} วัน)` : "-", "text-slate-800"],
+    ["น้ำหนักเพิ่ม/ลด", w.gain !== null ? `${sign(w.gain)} กก.` : "-", tone],
+    ["อัตราการเติบโต (ADG)", w.adg !== null ? `${sign(w.adg)} กก./วัน` : "-", tone],
+  ];
+  return (
+    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3" aria-live="polite">
+      <p className="text-xs font-medium text-emerald-800 mb-2">ระบบคำนวณให้อัตโนมัติ</p>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {cells.map(([label, value, cls]) => (
+          <div key={label}>
+            <dt className="text-xs text-slate-500">{label}</dt>
+            <dd className={`font-semibold ${cls}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {!w.prev && <p className="text-xs text-slate-600 mt-2">ยังไม่มีการชั่งก่อนวันที่นี้ — ครั้งนี้จะเป็นค่าตั้งต้นสำหรับครั้งต่อไป</p>}
+      {w.sameDay !== null && (
+        <p className="text-xs text-amber-800 mt-2">
+          วันที่นี้มีบันทึกน้ำหนักตัวนี้แล้ว {w.sameDay.toLocaleString("th-TH")} กก. — ถ้ากรอกผิดให้แก้ไขรายการเดิม ระบบเทียบเฉพาะการชั่งคนละวัน
+        </p>
+      )}
     </div>
   );
 }
